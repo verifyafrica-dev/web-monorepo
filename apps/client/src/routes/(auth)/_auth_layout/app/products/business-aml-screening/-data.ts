@@ -7,6 +7,7 @@ const BUSINESS_AML_SCREENING_TYPE =
 	"business_aml_screening" satisfies VerificationType;
 
 import {
+	applyOngoingMonitoring,
 	getSelectedAmlFilters,
 	normalizeScreeningCountryCodes,
 	type AmlScreeningFilterKey,
@@ -67,7 +68,7 @@ function buildBusinessAmlBlock(
 		businessAml.context = options.context.trim();
 	}
 
-	return businessAml;
+	return applyOngoingMonitoring(businessAml, options);
 }
 
 function buildFiltersObject(options: BusinessAmlScreeningOptions) {
