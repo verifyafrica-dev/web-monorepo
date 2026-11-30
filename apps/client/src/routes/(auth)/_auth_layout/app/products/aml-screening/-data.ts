@@ -41,7 +41,23 @@ export type AmlScreeningOptions = {
 	aliasSearch: boolean;
 	context: string;
 	biometricSearchImage: string | null;
+	ongoing: boolean;
+	ongoingAdverseMedia: boolean;
 };
+
+/** Adds the monitoring flags only when chosen; the API rejects them outside Live. */
+export function applyOngoingMonitoring(
+	section: Record<string, unknown>,
+	options: Pick<AmlScreeningOptions, "ongoing" | "ongoingAdverseMedia">,
+) {
+	if (options.ongoing) {
+		section.ongoing = true;
+	}
+	if (options.ongoingAdverseMedia) {
+		section.ongoing_adverse_media = true;
+	}
+	return section;
+}
 
 type AmlLinkFormValues = {
 	email: string;
@@ -106,7 +122,7 @@ function buildBackgroundChecks(
 		backgroundChecks.context = options.context.trim();
 	}
 
-	return backgroundChecks;
+	return applyOngoingMonitoring(backgroundChecks, options);
 }
 
 function buildFiltersObject(options: AmlScreeningOptions) {

@@ -47,6 +47,10 @@ import { useProductVerificationSubmit } from "../../-use-product-verification-su
 import { PRODUCT_SLUG } from "../../-data";
 import { ProductDisabledNotice } from "../../-product-access";
 import { ProductProofUpload } from "../../-components/product-proof-upload";
+import {
+	OngoingMonitoringFields,
+	useOngoingMonitoring,
+} from "../../-components/ongoing-monitoring-fields";
 import { PRODUCT_UPLOAD_VERIFICATIONS } from "../../-upload-utils";
 import { ScreeningCountriesMultiSelect } from "@verifyafrica/ui/components/ui-extended/screening-countries-multi-select";
 import {
@@ -142,6 +146,8 @@ export function BusinessAmlScreeningForm() {
 		[filters],
 	);
 
+	const monitoring = useOngoingMonitoring(filters.adverse_media);
+
 	const screeningOptions = {
 		filters,
 		matchScore,
@@ -150,6 +156,8 @@ export function BusinessAmlScreeningForm() {
 		context,
 		biometricSearchImage: biometricUrl,
 		individualFace: individualFaceUrl,
+		ongoing: monitoring.ongoing,
+		ongoingAdverseMedia: monitoring.ongoingAdverseMedia,
 	};
 
 	const linkForm = useForm({
@@ -228,6 +236,7 @@ export function BusinessAmlScreeningForm() {
 		setAliasSearch(true);
 		setContext("");
 		setBiometricUrl(null);
+		monitoring.reset();
 		setIndividualFaceUrl(null);
 	}
 
@@ -623,6 +632,12 @@ export function BusinessAmlScreeningForm() {
 							</AccordionContent>
 						</AccordionItem>
 					</Accordion>
+
+					<OngoingMonitoringFields
+						idPrefix="business-aml"
+						monitoring={monitoring}
+						disabled={isSubmitting}
+					/>
 
 					{mode === "link" ? (
 						<linkForm.Field name="consent">
