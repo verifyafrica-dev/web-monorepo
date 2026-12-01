@@ -148,6 +148,8 @@ export interface TmMonitorSummary {
 	event: string;
 	region: string;
 	feature_count: number;
+	/** Every rule on the monitor, custom ones included. `null` until first read. */
+	rule_count?: number | null;
 	status: TmMonitorStatus;
 	is_default: boolean;
 	created_at: string;
@@ -172,6 +174,7 @@ export interface TmMonitor {
 	alert_threshold: number | null;
 	alert_email: string | null;
 	features: TmMonitorFeature[];
+	rule_count?: number | null;
 	data_contract: string[];
 	omniguard_rules_sync?: TmOmniguardRulesSync;
 	status: TmMonitorStatus;
@@ -195,6 +198,8 @@ export interface TmCreateMonitorPayload {
 	alert_threshold?: number | null;
 	alert_email?: string;
 	is_default?: boolean;
+	/** `false` creates the function without the industry's starter rules. */
+	seed_rules?: boolean;
 }
 
 export interface TmUpdateMonitorPayload {
@@ -205,6 +210,65 @@ export interface TmUpdateMonitorPayload {
 	alert_email?: string;
 	status?: TmMonitorStatus;
 	is_default?: boolean;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Rules                                                                      */
+/* -------------------------------------------------------------------------- */
+
+export interface TmRule {
+	rule_id: string;
+	name: string;
+	type: string;
+	/** 0–1 */
+	weight: number;
+	params: Record<string, unknown>;
+	active: boolean;
+	category: string | null;
+	template_id: string | null;
+	required_fields: string[];
+	feature_key: string | null;
+}
+
+export interface TmMonitorRuleListData {
+	monitor_id: string;
+	count: number;
+	data_contract: string[];
+	rules: TmRule[];
+}
+
+export interface TmRuleTemplate {
+	template_id: string;
+	sector: string | null;
+	name: string;
+	type: string;
+	weight: number;
+	params: Record<string, unknown>;
+	category: string | null;
+	description: string;
+	required_fields: string[];
+}
+
+export interface TmRuleTemplateListData {
+	count: number;
+	templates: TmRuleTemplate[];
+}
+
+/** Either a predefined rule (`template_id`) or a custom `name` + `type` + `params`. */
+export type TmCreateRulePayload =
+	| { template_id: string; weight?: number }
+	| {
+			name: string;
+			type: string;
+			params: Record<string, unknown>;
+			weight?: number;
+	  };
+
+export interface TmAddRuleResult {
+	rule: TmRule;
+	data_contract: string[];
+	/** Set when the rule was added but could not be tuned as asked. */
+	warning?: string;
 }
 
 /* -------------------------------------------------------------------------- */

@@ -91,7 +91,7 @@ export function MonitorsTab({
 											"Name",
 											"Event",
 											"Region",
-											"Features",
+											"Rules",
 											"Status",
 											"Created",
 											"",
@@ -131,7 +131,7 @@ export function MonitorsTab({
 											<TableCell>{formatEventLabel(monitor.event)}</TableCell>
 											<TableCell>{monitor.region}</TableCell>
 											<TableCell className="tabular-nums">
-												{monitor.feature_count}
+												{monitor.rule_count ?? monitor.feature_count}
 											</TableCell>
 											<TableCell>
 												<Badge

@@ -27,7 +27,8 @@ import {
 } from "../-data";
 import { MonitorBuilder } from "./monitor-builder";
 
-type BuilderState = { template: TmTemplate } | null;
+/** `template: null` is a custom monitor, built without a template's rules. */
+type BuilderState = { template: TmTemplate | null } | null;
 
 export function TemplatesTab({
 	tenantId,
@@ -70,17 +71,22 @@ export function TemplatesTab({
 	);
 
 	if (builder) {
+		const { template } = builder;
 		// The backend only accepts rules that belong to the chosen template, so the
 		// builder's picker is limited to that template's own rule set.
 		const templateKeys = new Set(
-			builder.template.features.map((feature) => feature.key),
+			template?.features.map((feature) => feature.key),
 		);
 		return (
 			<MonitorBuilder
-				key={builder.template.id}
+				key={template?.id ?? "custom"}
 				tenantId={tenantId}
-				template={builder.template}
-				catalog={catalog.filter((feature) => templateKeys.has(feature.key))}
+				template={template}
+				catalog={
+					template
+						? catalog.filter((feature) => templateKeys.has(feature.key))
+						: catalog
+				}
 				onCancel={() => setBuilder(null)}
 				onCreated={(monitor) => {
 					setBuilder(null);
@@ -95,15 +101,25 @@ export function TemplatesTab({
 
 	return (
 		<div className="flex flex-col gap-6">
-			<div className="flex flex-col gap-1">
-				<h2 className="text-lg font-semibold tracking-tight">
-					Start from a template
-				</h2>
-				<p className="max-w-2xl text-sm text-muted-foreground">
-					These are the industry templates from our monitoring engine. Pick the
-					one that matches your product and channel, then switch individual
-					rules off or re-weight the rest before you create your monitor.
-				</p>
+			<div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+				<div className="flex flex-col gap-1">
+					<h2 className="text-lg font-semibold tracking-tight">
+						Start from a template
+					</h2>
+					<p className="max-w-2xl text-sm text-muted-foreground">
+						These are the industry templates from our monitoring engine. Pick
+						the one that matches your product and channel, or create a custom
+						monitor and choose your own rules.
+					</p>
+				</div>
+				<Button
+					variant="outline"
+					onClick={() => setBuilder({ template: null })}
+					disabled={featuresQuery.isPending}
+				>
+					<PlusIcon weight="bold" />
+					Create custom monitor
+				</Button>
 			</div>
 
 			{industries.length > 1 && (

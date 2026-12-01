@@ -10,11 +10,14 @@ import type {
 	TmCaseListQuery,
 	TmCreateMonitorPayload,
 	TmCreateReportPayload,
+	TmCreateRulePayload,
 	TmFeatureCatalogData,
 	TmMonitor,
 	TmMonitorListData,
 	TmMonitorListQuery,
+	TmMonitorRuleListData,
 	TmOutcomePayload,
+	TmRuleTemplateListData,
 	TmScorePayload,
 	TmTemplateListData,
 	TmUpdateCasePayload,
@@ -38,6 +41,10 @@ export const TM_V2_QUERY_KEYS = {
 		["transaction-monitoring-v2", "monitors", tenantId, params ?? {}] as const,
 	monitor: (tenantId: string, monitorId: string) =>
 		["transaction-monitoring-v2", "monitor", tenantId, monitorId] as const,
+	rules: (tenantId: string, monitorId: string) =>
+		["transaction-monitoring-v2", "rules", tenantId, monitorId] as const,
+	ruleTemplates: (tenantId: string) =>
+		["transaction-monitoring-v2", "rule-templates", tenantId] as const,
 	cases: (tenantId: string, params?: TmCaseListQuery) =>
 		["transaction-monitoring-v2", "cases", tenantId, params ?? {}] as const,
 };
@@ -108,6 +115,38 @@ export const useTmMonitorV2Query = (
 		staleTime: TM_STALE_TIME,
 	});
 
+export const useTmRuleTemplatesV2Query = (
+	tenantId: string | undefined,
+	enabled = true,
+): UseQueryResult<TmRuleTemplateListData> =>
+	useQuery<TmRuleTemplateListData>({
+		queryKey: useOrganizationQueryKey(
+			TM_V2_QUERY_KEYS.ruleTemplates(tenantId ?? ""),
+		),
+		queryFn: () => {
+			if (!tenantId) throw new Error("Tenant ID is required");
+			return TRANSACTION_MONITORING_V2_API.RULE_TEMPLATES(tenantId);
+		},
+		enabled: enabled && Boolean(tenantId),
+		staleTime: TM_CATALOG_STALE_TIME,
+	});
+
+export const useTmMonitorRulesV2Query = (
+	tenantId: string | undefined,
+	monitorId: string | undefined,
+): UseQueryResult<TmMonitorRuleListData> =>
+	useQuery<TmMonitorRuleListData>({
+		queryKey: useOrganizationQueryKey(
+			TM_V2_QUERY_KEYS.rules(tenantId ?? "", monitorId ?? ""),
+		),
+		queryFn: () => {
+			if (!tenantId || !monitorId) throw new Error("Monitor is required");
+			return TRANSACTION_MONITORING_V2_API.MONITOR_RULES(tenantId, monitorId);
+		},
+		enabled: Boolean(tenantId) && Boolean(monitorId),
+		staleTime: TM_STALE_TIME,
+	});
+
 export const useTmCasesV2Query = (
 	tenantId: string | undefined,
 	params?: TmCaseListQuery,
@@ -172,6 +211,25 @@ export const useUpdateTmMonitorV2Mutation = (tenantId: string) => {
 				predicate: (query) =>
 					query.queryKey.includes("monitor") &&
 					query.queryKey.includes(data.monitor_id),
+			});
+		},
+	});
+};
+
+export const useAddTmRuleV2Mutation = (tenantId: string, monitorId: string) => {
+	const queryClient = useQueryClient();
+	const invalidate = useInvalidateTm();
+	return useMutation({
+		mutationFn: (payload: TmCreateRulePayload) =>
+			TRANSACTION_MONITORING_V2_API.ADD_RULE(tenantId, monitorId, payload),
+		// The rule changes the monitor's rule list, features and data contract.
+		onSuccess: () => {
+			void invalidate("monitors");
+			void queryClient.invalidateQueries({
+				predicate: (query) =>
+					(query.queryKey.includes("rules") ||
+						query.queryKey.includes("monitor")) &&
+					query.queryKey.includes(monitorId),
 			});
 		},
 	});

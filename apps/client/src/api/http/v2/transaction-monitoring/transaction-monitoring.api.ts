@@ -1,18 +1,22 @@
 import { unwrapV2Data } from "@verifyafrica/api-client/http/shared";
 import type {
+	TmAddRuleResult,
 	TmCase,
 	TmCaseListData,
 	TmCaseListQuery,
 	TmCreateMonitorPayload,
 	TmCreateReportPayload,
+	TmCreateRulePayload,
 	TmFeatureCatalogData,
 	TmFeatureListQuery,
 	TmMonitor,
 	TmMonitorListData,
 	TmMonitorListQuery,
+	TmMonitorRuleListData,
 	TmOutcomePayload,
 	TmOutcomeResult,
 	TmReport,
+	TmRuleTemplateListData,
 	TmScorePayload,
 	TmScoreResult,
 	TmTemplateListData,
@@ -30,6 +34,9 @@ const TM_V2_ENDPOINTS = {
 	monitors: "/v2/transaction-monitoring/monitors/",
 	monitor: (monitorId: string) =>
 		`/v2/transaction-monitoring/monitors/${monitorId}/`,
+	rules: (monitorId: string) =>
+		`/v2/transaction-monitoring/monitors/${monitorId}/rules/`,
+	ruleTemplates: "/v2/transaction-monitoring/rule-templates/",
 	score: "/v2/transaction-monitoring/score/",
 	outcome: "/v2/transaction-monitoring/outcome/",
 	cases: "/v2/transaction-monitoring/cases/",
@@ -99,6 +106,31 @@ export const TRANSACTION_MONITORING_V2_API = {
 				withTenantHeader(tenantId),
 			)
 			.then((res) => unwrapV2Data<TmMonitor>(res)),
+
+	RULE_TEMPLATES: async (tenantId: string): Promise<TmRuleTemplateListData> =>
+		await $http
+			.get(TM_V2_ENDPOINTS.ruleTemplates, withTenantHeader(tenantId))
+			.then((res) => unwrapV2Data<TmRuleTemplateListData>(res)),
+
+	MONITOR_RULES: async (
+		tenantId: string,
+		monitorId: string,
+	): Promise<TmMonitorRuleListData> =>
+		await $http
+			.get(TM_V2_ENDPOINTS.rules(monitorId), withTenantHeader(tenantId))
+			.then((res) => unwrapV2Data<TmMonitorRuleListData>(res)),
+
+	ADD_RULE: async (
+		tenantId: string,
+		monitorId: string,
+		data: TmCreateRulePayload,
+	): Promise<TmAddRuleResult> =>
+		await $http
+			.post(TM_V2_ENDPOINTS.rules(monitorId), data, {
+				...withTenantHeader(tenantId),
+				timeout: 60_000,
+			})
+			.then((res) => unwrapV2Data<TmAddRuleResult>(res)),
 
 	SCORE: async (
 		tenantId: string,

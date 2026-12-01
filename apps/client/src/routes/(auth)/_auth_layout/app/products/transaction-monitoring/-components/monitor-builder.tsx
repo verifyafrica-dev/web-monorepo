@@ -142,7 +142,8 @@ export function MonitorBuilder({
 			}
 		}
 
-		const featuresError = validateFeatureSelection(selection);
+		// A custom monitor may start empty; its rules are added afterwards.
+		const featuresError = template ? validateFeatureSelection(selection) : null;
 		if (featuresError) errors.features = featuresError;
 
 		if (form.alertEnabled && !form.alertEmail.trim()) {
@@ -163,7 +164,11 @@ export function MonitorBuilder({
 			}),
 			{
 				onSuccess: (monitor) => {
-					toast.success("Monitor created");
+					toast.success(
+						monitor.features.length === 0 && !template
+							? "Monitor created. Open it under My monitors to add rules."
+							: "Monitor created",
+					);
 					onCreated(monitor);
 				},
 				onError: (error) => {
@@ -202,7 +207,7 @@ export function MonitorBuilder({
 					<p className="text-sm text-muted-foreground">
 						{isStandardTemplate
 							? "The template's rules are pre-selected. You can switch rules off or re-weight them before you create; its event and industry are fixed."
-							: "Pick the rules you want and how much each one should count towards the risk score."}
+							: "Start with no rules and add your own afterwards, or pick some of the standard ones now."}
 					</p>
 				</div>
 			</div>
@@ -307,10 +312,14 @@ export function MonitorBuilder({
 
 					<Card>
 						<CardHeader>
-							<CardTitle>Features</CardTitle>
+							<CardTitle>
+								{isStandardTemplate ? "Features" : "Features (optional)"}
+							</CardTitle>
 							<CardDescription>
 								Each feature is a rule. The slider sets its weight from 0 to 1;
 								heavier rules move the risk score more.
+								{!isStandardTemplate &&
+									" Leave them all unticked to create an empty monitor."}
 							</CardDescription>
 						</CardHeader>
 						<CardContent className="flex flex-col gap-4">

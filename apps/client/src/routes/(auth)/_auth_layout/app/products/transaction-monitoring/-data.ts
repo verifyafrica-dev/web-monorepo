@@ -302,12 +302,17 @@ export function buildCreateMonitorPayload({
 	return {
 		name: form.name.trim(),
 		// Explicit `features` always win server-side; `template_id` is kept for provenance.
-		...(templateId ? { template_id: templateId } : {}),
-		features: Object.entries(selection).map(([key, weight]) => ({
-			key,
-			weight: roundWeight(weight),
-			active: true,
-		})),
+		// A custom monitor carries only what was picked, never the industry's starter rules.
+		...(templateId ? { template_id: templateId } : { seed_rules: false }),
+		...(templateId || Object.keys(selection).length > 0
+			? {
+					features: Object.entries(selection).map(([key, weight]) => ({
+						key,
+						weight: roundWeight(weight),
+						active: true,
+					})),
+				}
+			: {}),
 		event: form.event,
 		region: form.region.trim().toUpperCase(),
 		industry: form.industry,

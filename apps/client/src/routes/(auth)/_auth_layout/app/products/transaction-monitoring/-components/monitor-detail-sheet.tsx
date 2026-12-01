@@ -41,6 +41,7 @@ import {
 } from "../-data";
 import { DataContractList, FeaturePicker } from "./feature-picker";
 import { ThresholdControl } from "./monitor-builder";
+import { MonitorRules } from "./monitor-rules";
 
 interface EditState {
 	displayName: string;
@@ -195,7 +196,13 @@ export function MonitorDetailSheet({
 			toast.error("Monitor name can't be empty");
 			return;
 		}
-		if (state.isActive && Object.keys(state.selection).length === 0) {
+		// Monitors may have no standard features (custom rules only, or none yet), so
+		// only stop a save that removes the last one.
+		if (
+			state.isActive &&
+			payload.features &&
+			Object.keys(state.selection).length === 0
+		) {
 			toast.error("An active monitor needs at least one feature");
 			return;
 		}
@@ -330,22 +337,30 @@ export function MonitorDetailSheet({
 								</p>
 							</section>
 
+							<MonitorRules
+								tenantId={tenantId}
+								monitorId={monitor.monitor_id}
+								hasUnsavedChanges={hasChanges}
+							/>
+
 							<section className="flex flex-col gap-3">
 								<h3 className="text-sm font-semibold">
 									Fields your API must send
 								</h3>
 								<DataContractList
-									fields={
-										catalog.length > 0
-											? getDataContract(catalog, state.selection)
-											: monitor.data_contract
-									}
+									// Custom rules need fields the feature catalog doesn't know about.
+									fields={[
+										...new Set([
+											...monitor.data_contract,
+											...getDataContract(catalog, state.selection),
+										]),
+									].sort()}
 								/>
 							</section>
 
 							<section className="flex flex-col gap-4">
 								<div className="flex flex-col gap-1">
-									<h3 className="text-sm font-semibold">Rules</h3>
+									<h3 className="text-sm font-semibold">Standard features</h3>
 									<p className="text-xs text-muted-foreground">
 										{RULE_EDIT_LIMIT_NOTICE}
 									</p>
