@@ -126,6 +126,27 @@ function buildUpdatePayload(
 	return payload;
 }
 
+/*
+ * The scoring engine can add rules but can't yet re-weight or switch off existing
+ * ones: those edits are only saved on our side. Remove this once it supports them.
+ */
+const RULE_EDIT_LIMIT_NOTICE =
+	"Adding a rule takes effect straight away. Changing a rule's weight or switching it off is saved here but does not change live scoring yet.";
+
+/** True when the save re-weights or switches off a rule the monitor already has. */
+function editsExistingRules(
+	monitor: TmMonitor,
+	payload: TmUpdateMonitorPayload,
+) {
+	return (payload.features ?? []).some((next) => {
+		const current = monitor.features.find((item) => item.key === next.key);
+		if (!current) return false;
+		const switchedOff = current.active && next.active === false;
+		const reweighted = roundWeight(current.weight) !== next.weight;
+		return switchedOff || reweighted;
+	});
+}
+
 function sortEntries(selection: FeatureSelection) {
 	return Object.entries(selection)
 		.map(([key, weight]) => [key, roundWeight(weight)] as const)
@@ -186,7 +207,16 @@ export function MonitorDetailSheet({
 		updateMutation.mutate(
 			{ monitorId: monitor.monitor_id, payload },
 			{
-				onSuccess: () => toast.success("Monitor updated"),
+				onSuccess: () => {
+					if (editsExistingRules(monitor, payload)) {
+						toast.warning("Monitor saved, but live scoring is unchanged", {
+							description: RULE_EDIT_LIMIT_NOTICE,
+							duration: 12_000,
+						});
+						return;
+					}
+					toast.success("Monitor updated");
+				},
 				onError: (error) =>
 					toast.error(getV2ErrorMessage(error, "Failed to update monitor.")),
 			},
@@ -316,15 +346,9 @@ export function MonitorDetailSheet({
 							<section className="flex flex-col gap-4">
 								<div className="flex flex-col gap-1">
 									<h3 className="text-sm font-semibold">Rules</h3>
-									{monitor.omniguard_rules_sync?.note ? (
-										<p className="text-xs text-muted-foreground">
-											{monitor.omniguard_rules_sync.note}
-											{typeof monitor.omniguard_rules_sync
-												.omniguard_rules_seeded === "number"
-												? ` Upstream seeded ${monitor.omniguard_rules_sync.omniguard_rules_seeded}.`
-												: null}
-										</p>
-									) : null}
+									<p className="text-xs text-muted-foreground">
+										{RULE_EDIT_LIMIT_NOTICE}
+									</p>
 								</div>
 								{featuresQuery.isPending ? (
 									<Skeleton className="h-64 rounded-md" />
