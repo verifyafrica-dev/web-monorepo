@@ -1,10 +1,14 @@
 import type {
 	TmCasePriority,
 	TmCaseStatus,
+	TmCreateCasePayload,
 	TmCreateMonitorPayload,
 	TmFeature,
+	TmIndustry,
 	TmMonitorStatus,
+	TmReportStatus,
 	TmVerdict,
+	TmWebhookEventStatus,
 } from "@verifyafrica/api-client/http/v2/transaction-monitoring/transaction-monitoring.types";
 import { z } from "zod";
 
@@ -16,6 +20,7 @@ export const TM_TABS = [
 	"overview",
 	"templates",
 	"monitors",
+	"scores",
 	"cases",
 	"playground",
 ] as const;
@@ -122,6 +127,36 @@ export function formatEventLabel(event: string | null | undefined) {
 	);
 }
 
+export interface TmSelectOption {
+	value: string;
+	label: string;
+}
+
+/**
+ * Prefer the industries served by the API (so new packs show up without a
+ * deploy) and fall back to the bundled list. A `current` value the API doesn't
+ * know about (legacy monitor/template) is kept so the select can still show it.
+ */
+export function resolveIndustryOptions(
+	apiIndustries: readonly TmIndustry[] | undefined,
+	current?: string,
+): TmSelectOption[] {
+	const options: TmSelectOption[] =
+		apiIndustries && apiIndustries.length > 0
+			? apiIndustries.map((industry) => ({
+					value: industry.slug,
+					label: industry.label,
+				}))
+			: TM_INDUSTRY_OPTIONS.map((option) => ({
+					value: option.value,
+					label: option.label,
+				}));
+	if (current && !options.some((option) => option.value === current)) {
+		options.push({ value: current, label: formatIndustryLabel(current) });
+	}
+	return options;
+}
+
 export function formatIndustryLabel(industry: string | null | undefined) {
 	if (!industry) return "—";
 	return (
@@ -189,6 +224,118 @@ export const CASE_PRIORITY_BADGE_CLASS: Record<TmCasePriority, string> = {
 
 export function formatCaseStatus(status: string) {
 	return status === "sar_filed" ? "SAR filed" : titleCase(status);
+}
+
+export const REPORT_STATUS_BADGE_CLASS: Record<TmReportStatus, string> = {
+	draft: "border-border bg-muted text-muted-foreground",
+	ready: "border-blue-200 bg-blue-50 text-blue-700",
+	filed: "border-violet-200 bg-violet-50 text-violet-700",
+};
+
+/** Button label for moving a report to `status`. */
+export function formatReportAction(status: TmReportStatus) {
+	if (status === "ready") return "Mark ready";
+	if (status === "filed") return "Mark filed";
+	return `Move to ${titleCase(status)}`;
+}
+
+export const WEBHOOK_STATUS_BADGE_CLASS: Record<TmWebhookEventStatus, string> =
+	{
+		pending: "border-amber-300 bg-amber-50 text-amber-800",
+		success: "border-emerald-200 bg-emerald-50 text-emerald-700",
+		failure: "border-red-200 bg-red-50 text-red-700",
+	};
+
+/* -------------------------------------------------------------------------- */
+/* Pagination                                                                 */
+/* -------------------------------------------------------------------------- */
+
+export const TM_PAGE_SIZE = 20;
+
+/** Keep the requested page inside the range the API reports. */
+export function clampPage(page: number, totalPages: number | undefined) {
+	const max = Math.max(totalPages ?? 1, 1);
+	return Math.min(Math.max(page, 1), max);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Cases                                                                      */
+/* -------------------------------------------------------------------------- */
+
+export interface CaseFormState {
+	title: string;
+	monitorId: string;
+	priority: TmCasePriority;
+	suspectRef: string;
+	amount: string;
+	assignee: string;
+	summary: string;
+}
+
+export const EMPTY_CASE_FORM: CaseFormState = {
+	title: "",
+	monitorId: "",
+	priority: "medium",
+	suspectRef: "",
+	amount: "",
+	assignee: "",
+	summary: "",
+};
+
+export const MAX_CASE_TITLE_LENGTH = 255;
+
+export const CaseFormSchema = z.object({
+	title: z
+		.string()
+		.trim()
+		.min(1, "Give the case a title")
+		.max(MAX_CASE_TITLE_LENGTH, "Title is too long"),
+	monitorId: z.string(),
+	priority: z.enum(["low", "medium", "high", "critical"]),
+	suspectRef: z.string().trim().max(255, "Reference is too long"),
+	amount: z
+		.string()
+		.trim()
+		.refine(
+			(value) =>
+				value === "" || (!Number.isNaN(Number(value)) && Number(value) >= 0),
+			"Enter a valid amount",
+		),
+	assignee: z.union([z.literal(""), z.email("Enter a valid email")]),
+	summary: z.string(),
+});
+
+/** Only sends the optional fields the user actually filled in. */
+export function buildCreateCasePayload(
+	form: CaseFormState,
+): TmCreateCasePayload {
+	const suspectRef = form.suspectRef.trim();
+	const amount = form.amount.trim();
+	const assignee = form.assignee.trim();
+	const summary = form.summary.trim();
+	return {
+		title: form.title.trim(),
+		priority: form.priority,
+		...(form.monitorId ? { monitor_id: form.monitorId } : {}),
+		...(suspectRef ? { suspect_ref: suspectRef } : {}),
+		...(amount ? { amount_at_risk: Number(amount) } : {}),
+		...(assignee ? { assignee } : {}),
+		...(summary ? { summary } : {}),
+	};
+}
+
+/** Backend only accepts an email as the assignee. */
+export function isValidAssignee(value: string) {
+	const trimmed = value.trim();
+	return trimmed === "" || z.email().safeParse(trimmed).success;
+}
+
+export function formatSlaDue(value: string | null | undefined) {
+	if (!value) return "No SLA";
+	const due = new Date(value);
+	if (Number.isNaN(due.getTime())) return "No SLA";
+	const overdue = due.getTime() < Date.now();
+	return `${formatDateTime(value)}${overdue ? " (overdue)" : ""}`;
 }
 
 /* -------------------------------------------------------------------------- */

@@ -1,21 +1,15 @@
-import { FileTextIcon } from "@phosphor-icons/react";
+import { PlusIcon } from "@phosphor-icons/react";
 import { getV2ErrorMessage } from "@verifyafrica/api-client/http/shared";
 import {
+	TM_CASE_PRIORITIES,
 	TM_CASE_STATUSES,
 	type TmCase,
+	type TmCasePriority,
 	type TmCaseStatus,
-	type TmReport,
 } from "@verifyafrica/api-client/http/v2/transaction-monitoring/transaction-monitoring.types";
 import { Badge } from "@verifyafrica/ui/components/ui/badge";
 import { Button } from "@verifyafrica/ui/components/ui/button";
 import { Card, CardContent } from "@verifyafrica/ui/components/ui/card";
-import {
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogHeader,
-	DialogTitle,
-} from "@verifyafrica/ui/components/ui/dialog";
 import {
 	Select,
 	SelectContent,
@@ -35,92 +29,105 @@ import {
 import { createSkeletonKeys } from "@verifyafrica/ui/lib/skeleton-keys";
 import { cn } from "@verifyafrica/ui/lib/utils";
 import { useState } from "react";
-import { toast } from "sonner";
-import {
-	useCreateTmReportV2Mutation,
-	useTmCasesV2Query,
-	useUpdateTmCaseV2Mutation,
-} from "#/api/http/v2/transaction-monitoring/transaction-monitoring.hooks";
+import { useTmCasesV2Query } from "#/api/http/v2/transaction-monitoring/transaction-monitoring.hooks";
 import {
 	CASE_PRIORITY_BADGE_CLASS,
 	CASE_STATUS_BADGE_CLASS,
+	clampPage,
 	formatAmount,
 	formatCaseStatus,
 	formatDateTime,
+	formatSlaDue,
+	TM_PAGE_SIZE,
 	titleCase,
 } from "../-data";
+import { CaseDetailDialog } from "./case-detail-dialog";
+import { CreateCaseDialog } from "./create-case-dialog";
+import { PaginationBar } from "./pagination-bar";
 
 const ALL = "all";
 
 export function CasesTab({ tenantId }: { tenantId: string }) {
 	const [statusFilter, setStatusFilter] = useState<string>(ALL);
-	const casesQuery = useTmCasesV2Query(
-		tenantId,
-		statusFilter === ALL ? undefined : { status: statusFilter as TmCaseStatus },
-	);
-	const updateMutation = useUpdateTmCaseV2Mutation(tenantId);
-	const reportMutation = useCreateTmReportV2Mutation(tenantId);
-	const [report, setReport] = useState<TmReport | null>(null);
-	const [pendingCaseId, setPendingCaseId] = useState<string | null>(null);
+	const [priorityFilter, setPriorityFilter] = useState<string>(ALL);
+	const [page, setPage] = useState(1);
+	const [selectedCase, setSelectedCase] = useState<TmCase | null>(null);
+	const [isCreating, setIsCreating] = useState(false);
+
+	const casesQuery = useTmCasesV2Query(tenantId, {
+		page,
+		per_page: TM_PAGE_SIZE,
+		...(statusFilter === ALL ? {} : { status: statusFilter as TmCaseStatus }),
+		...(priorityFilter === ALL
+			? {}
+			: { priority: priorityFilter as TmCasePriority }),
+	});
 
 	const cases = casesQuery.data?.cases ?? [];
-
-	function handleStatusChange(item: TmCase, status: TmCaseStatus) {
-		setPendingCaseId(item.case_id);
-		updateMutation.mutate(
-			{ caseId: item.case_id, payload: { status } },
-			{
-				onSuccess: () =>
-					toast.success(`Case moved to ${formatCaseStatus(status)}`),
-				onError: (error) =>
-					toast.error(getV2ErrorMessage(error, "Failed to update case.")),
-				onSettled: () => setPendingCaseId(null),
-			},
-		);
-	}
-
-	function handleGenerateReport(item: TmCase) {
-		setPendingCaseId(item.case_id);
-		reportMutation.mutate(
-			{ case_id: item.case_id, type: "STR" },
-			{
-				onSuccess: (data) => {
-					setReport(data);
-					toast.success("Report draft created");
-				},
-				onError: (error) =>
-					toast.error(getV2ErrorMessage(error, "Failed to create report.")),
-				onSettled: () => setPendingCaseId(null),
-			},
-		);
-	}
+	const totalPages = casesQuery.data?.total_pages ?? 1;
+	const hasFilters = statusFilter !== ALL || priorityFilter !== ALL;
 
 	return (
 		<div className="flex flex-col gap-6">
-			<div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+			<div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
 				<div className="flex flex-col gap-1">
 					<h2 className="text-lg font-semibold tracking-tight">Cases</h2>
 					<p className="max-w-2xl text-sm text-muted-foreground">
 						Cases open automatically when a score crosses a monitor&apos;s
-						auto-case threshold. Triage them here and draft regulatory reports.
+						auto-case threshold, or you can open one yourself. Triage them and
+						draft regulatory reports.
 					</p>
 				</div>
-				<Select value={statusFilter} onValueChange={setStatusFilter}>
-					<SelectTrigger
-						className="w-full sm:w-48"
-						aria-label="Filter by status"
+				<div className="flex flex-col gap-2 sm:flex-row">
+					<Select
+						value={statusFilter}
+						onValueChange={(value) => {
+							setStatusFilter(value);
+							setPage(1);
+						}}
 					>
-						<SelectValue />
-					</SelectTrigger>
-					<SelectContent>
-						<SelectItem value={ALL}>All statuses</SelectItem>
-						{TM_CASE_STATUSES.map((status) => (
-							<SelectItem key={status} value={status}>
-								{formatCaseStatus(status)}
-							</SelectItem>
-						))}
-					</SelectContent>
-				</Select>
+						<SelectTrigger
+							className="w-full sm:w-40"
+							aria-label="Filter by status"
+						>
+							<SelectValue />
+						</SelectTrigger>
+						<SelectContent>
+							<SelectItem value={ALL}>All statuses</SelectItem>
+							{TM_CASE_STATUSES.map((status) => (
+								<SelectItem key={status} value={status}>
+									{formatCaseStatus(status)}
+								</SelectItem>
+							))}
+						</SelectContent>
+					</Select>
+					<Select
+						value={priorityFilter}
+						onValueChange={(value) => {
+							setPriorityFilter(value);
+							setPage(1);
+						}}
+					>
+						<SelectTrigger
+							className="w-full sm:w-40"
+							aria-label="Filter by priority"
+						>
+							<SelectValue />
+						</SelectTrigger>
+						<SelectContent>
+							<SelectItem value={ALL}>All priorities</SelectItem>
+							{TM_CASE_PRIORITIES.map((priority) => (
+								<SelectItem key={priority} value={priority}>
+									{titleCase(priority)}
+								</SelectItem>
+							))}
+						</SelectContent>
+					</Select>
+					<Button onClick={() => setIsCreating(true)}>
+						<PlusIcon weight="bold" />
+						New case
+					</Button>
+				</div>
 			</div>
 
 			<Card>
@@ -133,41 +140,54 @@ export function CasesTab({ tenantId }: { tenantId: string }) {
 						</div>
 					) : casesQuery.isError ? (
 						<p className="py-12 text-center text-sm text-destructive">
-							Unable to load cases. Please try again.
+							{getV2ErrorMessage(
+								casesQuery.error,
+								"Unable to load cases. Please try again.",
+							)}
 						</p>
 					) : cases.length === 0 ? (
 						<p className="py-12 text-center text-sm text-muted-foreground">
-							{statusFilter === ALL
-								? "No cases yet. They'll appear when a score crosses your auto-case threshold."
-								: "No cases with this status."}
+							{hasFilters
+								? "No cases match these filters."
+								: "No cases yet. They'll appear when a score crosses your auto-case threshold, or create one yourself."}
 						</p>
 					) : (
-						<div className="overflow-x-auto rounded-lg border">
-							<Table>
-								<TableHeader>
-									<TableRow className="bg-muted/40 hover:bg-muted/40">
-										{[
-											"Case",
-											"Priority",
-											"Amount at risk",
-											"Status",
-											"Opened",
-											"Actions",
-										].map((heading) => (
-											<TableHead
-												key={heading}
-												className="text-xs font-medium tracking-wide uppercase"
+						<>
+							<div className="overflow-x-auto rounded-lg border">
+								<Table>
+									<TableHeader>
+										<TableRow className="bg-muted/40 hover:bg-muted/40">
+											{[
+												"Case",
+												"Priority",
+												"Amount at risk",
+												"Status",
+												"SLA due",
+												"Opened",
+											].map((heading) => (
+												<TableHead
+													key={heading}
+													className="text-xs font-medium tracking-wide uppercase"
+												>
+													{heading}
+												</TableHead>
+											))}
+										</TableRow>
+									</TableHeader>
+									<TableBody>
+										{cases.map((item) => (
+											<TableRow
+												key={item.case_id}
+												className="cursor-pointer"
+												tabIndex={0}
+												onClick={() => setSelectedCase(item)}
+												onKeyDown={(event) => {
+													if (event.key === "Enter" || event.key === " ") {
+														event.preventDefault();
+														setSelectedCase(item);
+													}
+												}}
 											>
-												{heading}
-											</TableHead>
-										))}
-									</TableRow>
-								</TableHeader>
-								<TableBody>
-									{cases.map((item) => {
-										const isPending = pendingCaseId === item.case_id;
-										return (
-											<TableRow key={item.case_id}>
 												<TableCell className="max-w-xs whitespace-normal">
 													<p className="font-medium">{item.title}</p>
 													<p className="text-xs text-muted-foreground">
@@ -190,104 +210,52 @@ export function CasesTab({ tenantId }: { tenantId: string }) {
 													{formatAmount(item.amount_at_risk)}
 												</TableCell>
 												<TableCell>
-													{item.allowed_next_statuses.length > 0 ? (
-														<Select
-															value={item.status}
-															disabled={isPending}
-															onValueChange={(value) =>
-																handleStatusChange(item, value as TmCaseStatus)
-															}
-														>
-															<SelectTrigger
-																size="sm"
-																className="w-40"
-																aria-label={`Status for ${item.title}`}
-															>
-																<SelectValue />
-															</SelectTrigger>
-															<SelectContent>
-																<SelectItem value={item.status}>
-																	{formatCaseStatus(item.status)}
-																</SelectItem>
-																{/* Only transitions the backend will accept. */}
-																{item.allowed_next_statuses.map((status) => (
-																	<SelectItem key={status} value={status}>
-																		{formatCaseStatus(status)}
-																	</SelectItem>
-																))}
-															</SelectContent>
-														</Select>
-													) : (
-														<Badge
-															variant="outline"
-															className={cn(
-																CASE_STATUS_BADGE_CLASS[item.status],
-															)}
-														>
-															{formatCaseStatus(item.status)}
-														</Badge>
-													)}
+													<Badge
+														variant="outline"
+														className={cn(CASE_STATUS_BADGE_CLASS[item.status])}
+													>
+														{formatCaseStatus(item.status)}
+													</Badge>
+												</TableCell>
+												<TableCell className="whitespace-nowrap text-muted-foreground">
+													{item.sla_due ? formatSlaDue(item.sla_due) : "—"}
 												</TableCell>
 												<TableCell className="whitespace-nowrap text-muted-foreground">
 													{formatDateTime(item.created_at)}
 												</TableCell>
-												<TableCell>
-													<Button
-														variant="outline"
-														size="sm"
-														disabled={isPending}
-														onClick={() => handleGenerateReport(item)}
-													>
-														<FileTextIcon />
-														Draft STR
-													</Button>
-												</TableCell>
 											</TableRow>
-										);
-									})}
-								</TableBody>
-							</Table>
-						</div>
+										))}
+									</TableBody>
+								</Table>
+							</div>
+							<PaginationBar
+								page={clampPage(page, totalPages)}
+								totalPages={totalPages}
+								count={casesQuery.data?.count ?? cases.length}
+								label="case"
+								isFetching={casesQuery.isFetching}
+								onPageChange={setPage}
+							/>
+						</>
 					)}
 				</CardContent>
 			</Card>
 
-			<Dialog
-				open={report !== null}
-				onOpenChange={(open) => !open && setReport(null)}
-			>
-				<DialogContent className="max-w-2xl">
-					<DialogHeader>
-						<DialogTitle>
-							{report?.type} report · {titleCase(report?.status ?? "draft")}
-						</DialogTitle>
-						<DialogDescription>
-							{report?.regulator ? `${report.regulator} · ` : ""}
-							Drafts aren&apos;t filed automatically. Filing with the regulator
-							is completed separately.
-						</DialogDescription>
-					</DialogHeader>
-					{report && (
-						<div className="flex max-h-[60vh] flex-col gap-4 overflow-y-auto text-sm">
-							{report.subject && (
-								<div>
-									<p className="text-xs text-muted-foreground">Subject</p>
-									<p className="font-medium">{report.subject}</p>
-								</div>
-							)}
-							<div>
-								<p className="text-xs text-muted-foreground">Narrative</p>
-								<p className="whitespace-pre-wrap">
-									{report.narrative ?? "No narrative was generated."}
-								</p>
-							</div>
-							<p className="font-mono text-xs text-muted-foreground">
-								Report ID: {report.report_id}
-							</p>
-						</div>
-					)}
-				</DialogContent>
-			</Dialog>
+			<CaseDetailDialog
+				tenantId={tenantId}
+				item={selectedCase}
+				onClose={() => setSelectedCase(null)}
+			/>
+
+			<CreateCaseDialog
+				tenantId={tenantId}
+				open={isCreating}
+				onOpenChange={setIsCreating}
+				onCreated={(created) => {
+					setPage(1);
+					setSelectedCase(created);
+				}}
+			/>
 		</div>
 	);
 }

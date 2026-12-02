@@ -32,7 +32,10 @@ import { Slider } from "@verifyafrica/ui/components/ui/slider";
 import { Switch } from "@verifyafrica/ui/components/ui/switch";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { useCreateTmMonitorV2Mutation } from "#/api/http/v2/transaction-monitoring/transaction-monitoring.hooks";
+import {
+	useCreateTmMonitorV2Mutation,
+	useTmIndustriesV2Query,
+} from "#/api/http/v2/transaction-monitoring/transaction-monitoring.hooks";
 import {
 	buildCreateMonitorPayload,
 	EMPTY_MONITOR_FORM,
@@ -41,9 +44,9 @@ import {
 	MAX_MONITOR_NAME_LENGTH,
 	MonitorFormSchema,
 	type MonitorFormState,
+	resolveIndustryOptions,
 	slugifyMonitorName,
 	TM_EVENT_OPTIONS,
-	TM_INDUSTRY_OPTIONS,
 	validateFeatureSelection,
 } from "../-data";
 import { DataContractList, FeaturePicker } from "./feature-picker";
@@ -98,6 +101,13 @@ export function MonitorBuilder({
 	const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 	const [submitError, setSubmitError] = useState<string | null>(null);
 	const createMutation = useCreateTmMonitorV2Mutation(tenantId);
+	// Falls back to the bundled list while loading or if the endpoint fails.
+	const industriesQuery = useTmIndustriesV2Query(tenantId);
+	const industryOptions = useMemo(
+		() =>
+			resolveIndustryOptions(industriesQuery.data?.industries, form.industry),
+		[industriesQuery.data?.industries, form.industry],
+	);
 
 	const slug = slugifyMonitorName(form.name);
 	const dataContract = useMemo(
@@ -280,7 +290,7 @@ export function MonitorBuilder({
 										<SelectValue />
 									</SelectTrigger>
 									<SelectContent>
-										{TM_INDUSTRY_OPTIONS.map((option) => (
+										{industryOptions.map((option) => (
 											<SelectItem key={option.value} value={option.value}>
 												{option.label}
 											</SelectItem>

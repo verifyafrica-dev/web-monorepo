@@ -4,11 +4,14 @@ import type {
 	TmCase,
 	TmCaseListData,
 	TmCaseListQuery,
+	TmCreateCasePayload,
 	TmCreateMonitorPayload,
 	TmCreateReportPayload,
 	TmCreateRulePayload,
+	TmDeleteRuleResult,
 	TmFeatureCatalogData,
 	TmFeatureListQuery,
+	TmIndustryListData,
 	TmMonitor,
 	TmMonitorListData,
 	TmMonitorListQuery,
@@ -17,12 +20,20 @@ import type {
 	TmOutcomeResult,
 	TmReport,
 	TmRuleTemplateListData,
+	TmScoreListData,
+	TmScoreListQuery,
 	TmScorePayload,
 	TmScoreResult,
 	TmTemplateListData,
 	TmTemplateListQuery,
 	TmUpdateCasePayload,
 	TmUpdateMonitorPayload,
+	TmUpdateReportPayload,
+	TmUpdateRulePayload,
+	TmUpdateRuleResult,
+	TmWebhookEvent,
+	TmWebhookEventListData,
+	TmWebhookEventListQuery,
 } from "@verifyafrica/api-client/http/v2/transaction-monitoring/transaction-monitoring.types";
 import $http from "../../xhr";
 
@@ -30,20 +41,29 @@ const TENANT_ID_HEADER = "X-TENANT-ID";
 
 const TM_V2_ENDPOINTS = {
 	features: "/v2/transaction-monitoring/features/",
+	industries: "/v2/transaction-monitoring/industries/",
 	templates: "/v2/transaction-monitoring/templates/",
 	monitors: "/v2/transaction-monitoring/monitors/",
 	monitor: (monitorId: string) =>
 		`/v2/transaction-monitoring/monitors/${monitorId}/`,
 	rules: (monitorId: string) =>
 		`/v2/transaction-monitoring/monitors/${monitorId}/rules/`,
+	rule: (monitorId: string, ruleId: string) =>
+		`/v2/transaction-monitoring/monitors/${monitorId}/rules/${ruleId}/`,
 	ruleTemplates: "/v2/transaction-monitoring/rule-templates/",
 	score: "/v2/transaction-monitoring/score/",
+	scores: "/v2/transaction-monitoring/scores/",
+	scoreDetail: (transactionId: string) =>
+		`/v2/transaction-monitoring/scores/${encodeURIComponent(transactionId)}/`,
 	outcome: "/v2/transaction-monitoring/outcome/",
 	cases: "/v2/transaction-monitoring/cases/",
 	case: (caseId: string) => `/v2/transaction-monitoring/cases/${caseId}/`,
 	reports: "/v2/transaction-monitoring/reports/",
 	report: (reportId: string) =>
 		`/v2/transaction-monitoring/reports/${reportId}/`,
+	webhookEvents: "/v2/transaction-monitoring/webhook-events/",
+	retryWebhookEvent: (eventId: string) =>
+		`/v2/transaction-monitoring/webhook-events/${eventId}/retry/`,
 } as const;
 
 const withTenantHeader = (tenantId: string) => ({
@@ -53,6 +73,11 @@ const withTenantHeader = (tenantId: string) => ({
 });
 
 export const TRANSACTION_MONITORING_V2_API = {
+	INDUSTRIES: async (tenantId: string): Promise<TmIndustryListData> =>
+		await $http
+			.get(TM_V2_ENDPOINTS.industries, withTenantHeader(tenantId))
+			.then((res) => unwrapV2Data<TmIndustryListData>(res)),
+
 	FEATURES: async (
 		tenantId: string,
 		params?: TmFeatureListQuery,
@@ -148,6 +173,25 @@ export const TRANSACTION_MONITORING_V2_API = {
 			.post(TM_V2_ENDPOINTS.outcome, data, withTenantHeader(tenantId))
 			.then((res) => unwrapV2Data<TmOutcomeResult>(res)),
 
+	SCORES: async (
+		tenantId: string,
+		params?: TmScoreListQuery,
+	): Promise<TmScoreListData> =>
+		await $http
+			.get(TM_V2_ENDPOINTS.scores, { ...withTenantHeader(tenantId), params })
+			.then((res) => unwrapV2Data<TmScoreListData>(res)),
+
+	SCORE_DETAIL: async (
+		tenantId: string,
+		transactionId: string,
+	): Promise<TmScoreResult> =>
+		await $http
+			.get(
+				TM_V2_ENDPOINTS.scoreDetail(transactionId),
+				withTenantHeader(tenantId),
+			)
+			.then((res) => unwrapV2Data<TmScoreResult>(res)),
+
 	CASES: async (
 		tenantId: string,
 		params?: TmCaseListQuery,
@@ -155,6 +199,19 @@ export const TRANSACTION_MONITORING_V2_API = {
 		await $http
 			.get(TM_V2_ENDPOINTS.cases, { ...withTenantHeader(tenantId), params })
 			.then((res) => unwrapV2Data<TmCaseListData>(res)),
+
+	CREATE_CASE: async (
+		tenantId: string,
+		data: TmCreateCasePayload,
+	): Promise<TmCase> =>
+		await $http
+			.post(TM_V2_ENDPOINTS.cases, data, withTenantHeader(tenantId))
+			.then((res) => unwrapV2Data<TmCase>(res)),
+
+	CASE: async (tenantId: string, caseId: string): Promise<TmCase> =>
+		await $http
+			.get(TM_V2_ENDPOINTS.case(caseId), withTenantHeader(tenantId))
+			.then((res) => unwrapV2Data<TmCase>(res)),
 
 	UPDATE_CASE: async (
 		tenantId: string,
@@ -164,6 +221,19 @@ export const TRANSACTION_MONITORING_V2_API = {
 		await $http
 			.patch(TM_V2_ENDPOINTS.case(caseId), data, withTenantHeader(tenantId))
 			.then((res) => unwrapV2Data<TmCase>(res)),
+
+	REPORTS: async (
+		tenantId: string,
+		params?: { case_id?: string },
+	): Promise<{ count: number; reports: TmReport[] }> =>
+		await $http
+			.get(TM_V2_ENDPOINTS.reports, {
+				...withTenantHeader(tenantId),
+				params,
+			})
+			.then((res) =>
+				unwrapV2Data<{ count: number; reports: TmReport[] }>(res),
+			),
 
 	CREATE_REPORT: async (
 		tenantId: string,
@@ -177,4 +247,62 @@ export const TRANSACTION_MONITORING_V2_API = {
 		await $http
 			.get(TM_V2_ENDPOINTS.report(reportId), withTenantHeader(tenantId))
 			.then((res) => unwrapV2Data<TmReport>(res)),
+
+	UPDATE_REPORT: async (
+		tenantId: string,
+		reportId: string,
+		data: TmUpdateReportPayload,
+	): Promise<TmReport> =>
+		await $http
+			.patch(TM_V2_ENDPOINTS.report(reportId), data, withTenantHeader(tenantId))
+			.then((res) => unwrapV2Data<TmReport>(res)),
+
+	WEBHOOK_EVENTS: async (
+		tenantId: string,
+		params?: TmWebhookEventListQuery,
+	): Promise<TmWebhookEventListData> =>
+		await $http
+			.get(TM_V2_ENDPOINTS.webhookEvents, {
+				...withTenantHeader(tenantId),
+				params,
+			})
+			.then((res) => unwrapV2Data<TmWebhookEventListData>(res)),
+
+	RETRY_WEBHOOK_EVENT: async (
+		tenantId: string,
+		eventId: string,
+	): Promise<TmWebhookEvent> =>
+		await $http
+			.post(
+				TM_V2_ENDPOINTS.retryWebhookEvent(eventId),
+				{},
+				withTenantHeader(tenantId),
+			)
+			.then((res) => unwrapV2Data<TmWebhookEvent>(res)),
+
+	UPDATE_RULE: async (
+		tenantId: string,
+		monitorId: string,
+		ruleId: string,
+		data: TmUpdateRulePayload,
+	): Promise<TmUpdateRuleResult> =>
+		await $http
+			.patch(
+				TM_V2_ENDPOINTS.rule(monitorId, ruleId),
+				data,
+				withTenantHeader(tenantId),
+			)
+			.then((res) => unwrapV2Data<TmUpdateRuleResult>(res)),
+
+	DELETE_RULE: async (
+		tenantId: string,
+		monitorId: string,
+		ruleId: string,
+	): Promise<TmDeleteRuleResult> =>
+		await $http
+			.delete(
+				TM_V2_ENDPOINTS.rule(monitorId, ruleId),
+				withTenantHeader(tenantId),
+			)
+			.then((res) => unwrapV2Data<TmDeleteRuleResult>(res)),
 };

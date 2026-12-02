@@ -254,6 +254,25 @@ export interface TmRuleTemplateListData {
 	templates: TmRuleTemplate[];
 }
 
+/** A rule's type and params can't be edited; only these fields can. */
+export interface TmUpdateRulePayload {
+	name?: string;
+	/** 0–1 */
+	weight?: number;
+	active?: boolean;
+}
+
+export interface TmUpdateRuleResult {
+	rule: TmRule;
+	data_contract: string[];
+}
+
+export interface TmDeleteRuleResult {
+	removed: boolean;
+	rule_id: string;
+	data_contract: string[];
+}
+
 /** Either a predefined rule (`template_id`) or a custom `name` + `type` + `params`. */
 export type TmCreateRulePayload =
 	| { template_id: string; weight?: number }
@@ -281,6 +300,8 @@ export interface TmScoreReason {
 }
 
 export interface TmScoreResult {
+	/** Stable id of the stored score record. */
+	score_id?: string;
 	transaction_id: string;
 	monitor_id: string;
 	verdict: TmVerdict;
@@ -297,6 +318,23 @@ export interface TmScoreResult {
 	outcome: TmOutcome | null;
 	scored_at: string;
 	missing_optional_fields?: string[];
+	/** Features/signals that matched for this transaction. */
+	matched_features?: string[];
+}
+
+export interface TmScoreListData {
+	count: number;
+	page: number;
+	per_page: number;
+	total_pages: number;
+	scores: TmScoreResult[];
+}
+
+export interface TmScoreListQuery {
+	page?: number;
+	per_page?: number;
+	monitor_id?: string;
+	verdict?: TmVerdict;
 }
 
 export interface TmScorePayload {
@@ -342,17 +380,37 @@ export interface TmCase {
 
 export interface TmCaseListData {
 	count: number;
+	page: number;
+	per_page: number;
+	total_pages: number;
 	cases: TmCase[];
 }
 
 export interface TmCaseListQuery {
+	page?: number;
+	per_page?: number;
 	status?: TmCaseStatus;
 	priority?: TmCasePriority;
+}
+
+export interface TmCreateCasePayload {
+	title: string;
+	monitor_id?: string;
+	priority?: TmCasePriority;
+	suspect_ref?: string;
+	amount_at_risk?: number;
+	summary?: string;
+	transaction_ids?: string[];
+	/** Must be a valid email address. */
+	assignee?: string;
+	/** Days until the SLA is due (1–365, default 3). */
+	sla_days?: number;
 }
 
 export interface TmUpdateCasePayload {
 	status?: TmCaseStatus;
 	priority?: TmCasePriority;
+	/** Must be a valid email address (or empty). */
 	assignee?: string;
 	summary?: string;
 	add_transaction_ids?: string[];
@@ -368,7 +426,15 @@ export interface TmReport {
 	transaction_id: string | null;
 	narrative: string | null;
 	goaml: Record<string, unknown>;
+	/** Statuses the backend will accept next (e.g. draft → ready → filed). */
+	allowed_next_statuses?: TmReportStatus[];
 	created_at: string;
+	updated_at?: string;
+}
+
+export interface TmUpdateReportPayload {
+	status?: TmReportStatus;
+	narrative?: string;
 }
 
 export interface TmCreateReportPayload {
@@ -376,6 +442,82 @@ export interface TmCreateReportPayload {
 	transaction_id?: string;
 	subject?: string;
 	type?: TmReportType;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Webhook events                                                             */
+/* -------------------------------------------------------------------------- */
+
+/** Event names delivered to the organization's existing webhook URL. */
+export const TM_WEBHOOK_EVENTS = [
+	"tm.score.completed",
+	"tm.score.review",
+	"tm.score.blocked",
+	"tm.case.opened",
+	"tm.case.updated",
+	"tm.alert.triggered",
+	"tm.report.updated",
+] as const;
+export type TmWebhookEventName = (typeof TM_WEBHOOK_EVENTS)[number];
+
+export const TM_WEBHOOK_EVENT_STATUSES = [
+	"pending",
+	"success",
+	"failure",
+] as const;
+export type TmWebhookEventStatus = (typeof TM_WEBHOOK_EVENT_STATUSES)[number];
+
+export interface TmWebhookEvent {
+	event_id: string;
+	event: TmWebhookEventName | (string & {});
+	status: TmWebhookEventStatus;
+	retry_count: number;
+	status_code: number | null;
+	error_message: string | null;
+	score_id: string | null;
+	case_id: string | null;
+	payload: Record<string, unknown>;
+	created_at: string;
+	updated_at: string;
+}
+
+export interface TmWebhookEventListData {
+	count: number;
+	page: number;
+	per_page: number;
+	total_pages: number;
+	events: TmWebhookEvent[];
+}
+
+export interface TmWebhookEventListQuery {
+	page?: number;
+	per_page?: number;
+	status?: TmWebhookEventStatus;
+	event?: string;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Industries                                                                 */
+/* -------------------------------------------------------------------------- */
+
+export interface TmIndustryFeature {
+	key: string;
+	label: string;
+	default_weight: number;
+	omniguard_signal?: string | null;
+}
+
+export interface TmIndustry {
+	/** Industry slug, e.g. `fintech`. This is what `industry` expects. */
+	slug: string;
+	label: string;
+	feature_count: number;
+	features: TmIndustryFeature[];
+}
+
+export interface TmIndustryListData {
+	count: number;
+	industries: TmIndustry[];
 }
 
 /* -------------------------------------------------------------------------- */

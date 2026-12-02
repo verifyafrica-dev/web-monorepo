@@ -1,5 +1,6 @@
 import {
 	ArrowLeftIcon,
+	ChartBarIcon,
 	FlaskIcon,
 	FolderOpenIcon,
 	InfoIcon,
@@ -25,6 +26,7 @@ import { CasesTab } from "./-components/cases-tab";
 import { MonitorsTab } from "./-components/monitors-tab";
 import { OverviewTab } from "./-components/overview-tab";
 import { PlaygroundTab } from "./-components/playground-tab";
+import { ScoresTab } from "./-components/scores-tab";
 import { TemplatesTab } from "./-components/templates-tab";
 import {
 	mergeTmSearchParams,
@@ -109,6 +111,10 @@ function TransactionMonitoringPage() {
 							<FolderOpenIcon />
 							My monitors
 						</TabsTrigger>
+						<TabsTrigger value="scores">
+							<ChartBarIcon />
+							Scores
+						</TabsTrigger>
 						<TabsTrigger value="cases">
 							<ListMagnifyingGlassIcon />
 							Cases
@@ -133,6 +139,9 @@ function TransactionMonitoringPage() {
 							tenantId={tenantId}
 							onCreate={() => goToTab("templates")}
 						/>
+					</TabsContent>
+					<TabsContent value="scores">
+						<ScoresTab tenantId={tenantId} />
 					</TabsContent>
 					<TabsContent value="cases">
 						<CasesTab tenantId={tenantId} />

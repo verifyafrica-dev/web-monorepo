@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { Button } from "@verifyafrica/ui/components/ui/button";
 import {
 	Card,
@@ -43,6 +44,25 @@ const OUTCOME_EXAMPLE = `curl -X POST "$VERIFYAFRICA_API_URL/api/v2/public/trans
   -H "Authorization: Bearer $VERIFYAFRICA_API_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{ "transaction_id": "<from the score response>", "outcome": "legit" }'`;
+
+const WEBHOOK_EVENTS = [
+	{
+		event: "tm.score.*",
+		detail: "completed, review and blocked, sent for every scored transaction.",
+	},
+	{
+		event: "tm.case.*",
+		detail: "opened and updated, when a case is created or changes.",
+	},
+	{
+		event: "tm.alert.triggered",
+		detail: "a score crossed the monitor's alert threshold.",
+	},
+	{
+		event: "tm.report.updated",
+		detail: "a regulatory report moved to a new status, such as filed.",
+	},
+] as const;
 
 export function OverviewTab({ onCreate }: { onCreate: () => void }) {
 	return (
@@ -98,6 +118,32 @@ export function OverviewTab({ onCreate }: { onCreate: () => void }) {
 					</CardContent>
 				</Card>
 			</div>
+
+			<Card>
+				<CardHeader>
+					<CardTitle>Webhook events</CardTitle>
+					<CardDescription>
+						Transaction Monitoring events are delivered to the webhook URL you
+						already set up in{" "}
+						<Link to="/app/webhooks" className="underline underline-offset-2">
+							Webhooks
+						</Link>
+						. No extra setup needed.
+					</CardDescription>
+				</CardHeader>
+				<CardContent>
+					<ul className="grid gap-3 text-sm sm:grid-cols-2">
+						{WEBHOOK_EVENTS.map((item) => (
+							<li key={item.event}>
+								<code className="font-mono text-xs font-medium">
+									{item.event}
+								</code>
+								<span className="text-muted-foreground"> — {item.detail}</span>
+							</li>
+						))}
+					</ul>
+				</CardContent>
+			</Card>
 
 			<Card>
 				<CardHeader>

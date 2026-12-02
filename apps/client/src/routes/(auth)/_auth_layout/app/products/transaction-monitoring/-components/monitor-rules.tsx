@@ -1,10 +1,26 @@
-import { PlusIcon } from "@phosphor-icons/react";
+import { PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { getV2ErrorMessage } from "@verifyafrica/api-client/http/shared";
-import { Badge } from "@verifyafrica/ui/components/ui/badge";
+import type { TmRule } from "@verifyafrica/api-client/http/v2/transaction-monitoring/transaction-monitoring.types";
+import {
+	AlertDialog,
+	AlertDialogAction,
+	AlertDialogCancel,
+	AlertDialogContent,
+	AlertDialogDescription,
+	AlertDialogFooter,
+	AlertDialogHeader,
+	AlertDialogTitle,
+} from "@verifyafrica/ui/components/ui/alert-dialog";
 import { Button } from "@verifyafrica/ui/components/ui/button";
 import { Skeleton } from "@verifyafrica/ui/components/ui/skeleton";
+import { Switch } from "@verifyafrica/ui/components/ui/switch";
 import { useState } from "react";
-import { useTmMonitorRulesV2Query } from "#/api/http/v2/transaction-monitoring/transaction-monitoring.hooks";
+import { toast } from "sonner";
+import {
+	useDeleteTmRuleV2Mutation,
+	useTmMonitorRulesV2Query,
+	useUpdateTmRuleV2Mutation,
+} from "#/api/http/v2/transaction-monitoring/transaction-monitoring.hooks";
 import { formatWeight } from "../-data";
 import { formatRuleType } from "../-rule-types";
 import { AddRuleDialog } from "./add-rule-dialog";
@@ -21,7 +37,38 @@ export function MonitorRules({
 }) {
 	const rulesQuery = useTmMonitorRulesV2Query(tenantId, monitorId);
 	const [isAdding, setIsAdding] = useState(false);
+	const [ruleToDelete, setRuleToDelete] = useState<TmRule | null>(null);
+	const [pendingRuleId, setPendingRuleId] = useState<string | null>(null);
+	const updateRule = useUpdateTmRuleV2Mutation(tenantId, monitorId);
+	const deleteRule = useDeleteTmRuleV2Mutation(tenantId, monitorId);
 	const rules = rulesQuery.data?.rules ?? [];
+
+	function handleToggle(rule: TmRule, active: boolean) {
+		setPendingRuleId(rule.rule_id);
+		updateRule.mutate(
+			{ ruleId: rule.rule_id, payload: { active } },
+			{
+				onSuccess: () =>
+					toast.success(active ? "Rule turned on" : "Rule turned off"),
+				onError: (error) =>
+					toast.error(getV2ErrorMessage(error, "Failed to update the rule.")),
+				onSettled: () => setPendingRuleId(null),
+			},
+		);
+	}
+
+	function handleDelete(rule: TmRule) {
+		setPendingRuleId(rule.rule_id);
+		deleteRule.mutate(rule.rule_id, {
+			onSuccess: () => toast.success(`Removed "${rule.name}"`),
+			onError: (error) =>
+				toast.error(getV2ErrorMessage(error, "Failed to remove the rule.")),
+			onSettled: () => {
+				setPendingRuleId(null);
+				setRuleToDelete(null);
+			},
+		});
+	}
 
 	return (
 		<section className="flex flex-col gap-3">
@@ -74,11 +121,61 @@ export function MonitorRules({
 									{formatWeight(rule.weight)}
 								</p>
 							</div>
-							{!rule.active && <Badge variant="outline">Off</Badge>}
+							<div className="flex shrink-0 items-center gap-2">
+								<Switch
+									checked={rule.active}
+									disabled={pendingRuleId === rule.rule_id}
+									aria-label={`${rule.active ? "Turn off" : "Turn on"} ${rule.name}`}
+									onCheckedChange={(checked) => handleToggle(rule, checked)}
+								/>
+								<Button
+									type="button"
+									variant="ghost"
+									size="icon-sm"
+									disabled={pendingRuleId === rule.rule_id}
+									aria-label={`Delete ${rule.name}`}
+									onClick={() => setRuleToDelete(rule)}
+								>
+									<TrashIcon />
+								</Button>
+							</div>
 						</li>
 					))}
 				</ul>
 			)}
+
+			<AlertDialog
+				open={ruleToDelete !== null}
+				onOpenChange={(open) => {
+					if (!open && !deleteRule.isPending) setRuleToDelete(null);
+				}}
+			>
+				<AlertDialogContent>
+					<AlertDialogHeader>
+						<AlertDialogTitle>Delete this rule?</AlertDialogTitle>
+						<AlertDialogDescription>
+							&quot;{ruleToDelete?.name}&quot; will stop scoring transactions on
+							this monitor. This can&apos;t be undone.
+						</AlertDialogDescription>
+					</AlertDialogHeader>
+					<AlertDialogFooter>
+						<AlertDialogCancel disabled={deleteRule.isPending}>
+							Cancel
+						</AlertDialogCancel>
+						<AlertDialogAction
+							variant="destructive"
+							disabled={deleteRule.isPending}
+							onClick={(event) => {
+								// Keep the dialog open until the request settles.
+								event.preventDefault();
+								if (ruleToDelete) handleDelete(ruleToDelete);
+							}}
+						>
+							{deleteRule.isPending ? "Deleting…" : "Delete rule"}
+						</AlertDialogAction>
+					</AlertDialogFooter>
+				</AlertDialogContent>
+			</AlertDialog>
 
 			{isAdding && (
 				<AddRuleDialog
