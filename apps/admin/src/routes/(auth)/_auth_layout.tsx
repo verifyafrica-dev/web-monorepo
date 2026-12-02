@@ -4,7 +4,10 @@ import {
 	Outlet,
 	useLocation,
 } from "@tanstack/react-router";
-import { getV2ErrorMessage } from "@verifyafrica/api-client/http/shared";
+import {
+	getV2ErrorMessage,
+	isUnauthenticatedSessionError,
+} from "@verifyafrica/api-client/http/shared";
 import { Loader2Icon } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
@@ -83,11 +86,18 @@ function AuthLayout() {
 		if (loginRedirectStarted.current) return;
 		if (getUserQuery.isPending && !getUserQuery.isError) return;
 		if (!getUserQuery.isError && getUserQuery.data?.id) return;
+		if (
+			getUserQuery.isError &&
+			!isUnauthenticatedSessionError(getUserQuery.error)
+		) {
+			return;
+		}
 		loginRedirectStarted.current = true;
 		forceLoginRedirect(location.pathname);
 	}, [
 		getUserQuery.isPending,
 		getUserQuery.isError,
+		getUserQuery.error,
 		getUserQuery.data?.id,
 		location.pathname,
 	]);
@@ -96,6 +106,26 @@ function AuthLayout() {
 		return (
 			<div className="flex min-h-dvh items-center justify-center">
 				<Loader2Icon className="size-8 animate-spin text-primary" />
+			</div>
+		);
+	}
+
+	if (
+		getUserQuery.isError &&
+		!isUnauthenticatedSessionError(getUserQuery.error)
+	) {
+		return (
+			<div className="flex min-h-dvh flex-col items-center justify-center gap-3 px-4 text-center">
+				<p className="text-sm text-muted-foreground">
+					Couldn&apos;t load your session. Check your connection and try again.
+				</p>
+				<Button
+					variant="outline"
+					size="sm"
+					onClick={() => void getUserQuery.refetch()}
+				>
+					Retry
+				</Button>
 			</div>
 		);
 	}

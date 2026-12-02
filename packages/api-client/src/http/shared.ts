@@ -79,6 +79,14 @@ export function getV2ErrorMessage(
 	return fallback;
 }
 
+/** True when /me (or similar) failed because the session is gone — not a network blip. */
+export function isUnauthenticatedSessionError(error: unknown): boolean {
+	const axiosError = error as V2AxiosError | undefined;
+	const status =
+		axiosError?.response?.data?.status_code ?? axiosError?.response?.status;
+	return status === 401 || status === 403;
+}
+
 export function getV2FormErrors(
 	error: unknown,
 	fallback = DEFAULT_API_ERROR_MESSAGE,

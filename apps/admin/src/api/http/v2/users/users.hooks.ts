@@ -86,7 +86,7 @@ export const useMeV2Query = (
 		queryFn: USERS_V2_API.ME,
 		enabled: isEnabled,
 		staleTime: 60_000,
-		retry: false,
+		retry: 1,
 	});
 
 	useEffect(() => {
