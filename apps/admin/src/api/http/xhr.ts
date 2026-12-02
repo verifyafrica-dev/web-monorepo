@@ -22,7 +22,9 @@ export const AUTH_APP = "admin" as const;
 const LIVE_ACCESS_TOKEN_KEY = () =>
 	`${getAuthTokenPrefix(typeof window !== "undefined" ? window.location.host : "")}accessToken`;
 
-const liveAccessExpiresDays = env.isDevelopment ? 1 : 5 / 60 / 24;
+// Cookie storage lifetime — not JWT lifetime. Server still expires access JWTs;
+// keeping the cookie for ~2 days avoids silent idle logouts when refresh would succeed.
+const liveAccessExpiresDays = env.isDevelopment ? 1 : 2;
 
 /**
  * Production Live↔Test switcher uses an in-memory mint token for Test mode.

@@ -85,7 +85,9 @@ export const useMeV2Query = (
 		queryFn: USERS_V2_API.ME,
 		enabled: isEnabled,
 		staleTime: 60_000,
-		retry: false,
+		// One retry covers brief wake-from-idle network blips; auth failures
+		// still fail fast via the HTTP interceptor.
+		retry: 1,
 	});
 
 	useEffect(() => {

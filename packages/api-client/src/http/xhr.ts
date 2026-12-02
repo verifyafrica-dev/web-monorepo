@@ -38,7 +38,11 @@ export function createHttpClient(options: CreateHttpClientOptions) {
 	const getAccessTokenKey = () =>
 		`${options.getTokenPrefix?.(isBrowser ? window.location.host : "") ?? ""}accessToken`;
 
-	const expiresDays = options.isDevelopment ? 1 : 5 / 60 / 24;
+	// Cookie only stores the JWT string. Server enforces access-token lifetime (~5m in
+	// prod). Matching the cookie to that short TTL drops the token during idle and forces
+	// a refresh on every return — any failed refresh then hard-logs the user out.
+	// Keep the cookie aligned with the refresh session (~2 days) instead.
+	const expiresDays = options.isDevelopment ? 1 : 2;
 
 	const defaultGetAccessToken = () =>
 		isBrowser ? (getCookie(getAccessTokenKey()) ?? "") : "";
@@ -146,10 +150,6 @@ export function createHttpClient(options: CreateHttpClientOptions) {
 				shouldUseAccessToken(originalRequest.url ?? "")
 			) {
 				originalRequest._retry = true;
-				if (unauthenticated && !tokenExpired) {
-					clearTokensAndLogout();
-					return Promise.reject(error);
-				}
 				if (!isRefreshing) {
 					isRefreshing = true;
 					try {
@@ -165,7 +165,17 @@ export function createHttpClient(options: CreateHttpClientOptions) {
 							request.reject(refreshError),
 						);
 						failedRequestsQueue = [];
-						clearTokensAndLogout();
+						// Only wipe the session on definitive auth failures. Transient
+						// network errors after idle must not force a login redirect.
+						const refreshStatus = (
+							refreshError as { response?: { status?: number } } | undefined
+						)?.response?.status;
+						if (
+							refreshStatus === StatusCodes.UNAUTHORIZED ||
+							refreshStatus === StatusCodes.FORBIDDEN
+						) {
+							clearTokensAndLogout();
+						}
 						return Promise.reject(refreshError);
 					} finally {
 						isRefreshing = false;
