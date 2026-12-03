@@ -38,14 +38,50 @@ const DASHBOARD_URL = getAppOrigin(
 	"client",
 );
 
+// Always the production origin, so any other host points search engines here.
+const CANONICAL_URL = `${getAppOrigin("production", "status")}/`;
+const SOCIAL_IMAGE_URL = `${CANONICAL_URL}icon-512.png`;
+const PAGE_TITLE = "VerifyAfrica Status: API Uptime and Incidents";
+const PAGE_DESCRIPTION =
+	"See if the VerifyAfrica API, dashboard and verification products are up now, with 90-day uptime history and current and recent incidents.";
+
 export const Route = createFileRoute("/")({
 	head: () => ({
 		meta: [
-			{ title: "System Status | VerifyAfrica" },
+			{ title: PAGE_TITLE },
+			{ name: "description", content: PAGE_DESCRIPTION },
 			{
-				name: "description",
+				name: "keywords",
 				content:
-					"Live availability of the VerifyAfrica API, dashboard and verification products.",
+					"VerifyAfrica status, VerifyAfrica API status, VerifyAfrica uptime, is VerifyAfrica down",
+			},
+			{ property: "og:type", content: "website" },
+			{ property: "og:site_name", content: "VerifyAfrica" },
+			{ property: "og:title", content: PAGE_TITLE },
+			{ property: "og:description", content: PAGE_DESCRIPTION },
+			{ property: "og:url", content: CANONICAL_URL },
+			{ property: "og:image", content: SOCIAL_IMAGE_URL },
+			{ name: "twitter:card", content: "summary" },
+			{ name: "twitter:title", content: PAGE_TITLE },
+			{ name: "twitter:description", content: PAGE_DESCRIPTION },
+			{ name: "twitter:image", content: SOCIAL_IMAGE_URL },
+		],
+		links: [{ rel: "canonical", href: CANONICAL_URL }],
+		scripts: [
+			{
+				type: "application/ld+json",
+				children: JSON.stringify({
+					"@context": "https://schema.org",
+					"@type": "WebPage",
+					name: PAGE_TITLE,
+					description: PAGE_DESCRIPTION,
+					url: CANONICAL_URL,
+					publisher: {
+						"@type": "Organization",
+						name: "VerifyAfrica",
+						url: MARKETING_SITE_URL,
+					},
+				}),
 			},
 		],
 	}),
@@ -388,7 +424,9 @@ function StatusPage() {
 					/>
 				</a>
 				<div className="flex items-center gap-4 text-sm font-medium">
-					<span className="text-muted-foreground">System Status</span>
+					<h1 className="text-sm font-medium text-muted-foreground">
+						<span className="sr-only">VerifyAfrica </span>System Status
+					</h1>
 					<a
 						href={DASHBOARD_URL}
 						className="text-primary underline-offset-4 hover:underline"
@@ -397,6 +435,13 @@ function StatusPage() {
 					</a>
 				</div>
 			</header>
+
+			{/* Server-rendered, so the page has readable text before data loads. */}
+			<p className="text-sm text-muted-foreground">
+				Live status of the VerifyAfrica API, client dashboard, hosted
+				verification, verification products and government registry checks, with
+				90-day uptime history and recent incidents.
+			</p>
 
 			{isPending ? (
 				<StatusSkeleton />
@@ -428,6 +473,15 @@ function StatusPage() {
 			) : (
 				<StatusContent summary={data} />
 			)}
+
+			<footer className="text-center text-xs text-muted-foreground">
+				<a
+					href={MARKETING_SITE_URL}
+					className="underline-offset-4 hover:underline"
+				>
+					VerifyAfrica: KYC, AML and KYB verification across Africa
+				</a>
+			</footer>
 		</div>
 	);
 }
