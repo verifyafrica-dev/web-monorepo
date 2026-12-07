@@ -43,12 +43,37 @@ function setLiveAccessToken(accessToken: string) {
 	setCookie(LIVE_ACCESS_TOKEN_KEY(), accessToken, liveAccessExpiresDays);
 }
 
-async function mintTestAccessToken(): Promise<string> {
-	const liveToken = getLiveAccessToken();
-	if (!liveToken) {
-		throw new Error("Missing live session. Please sign in again.");
-	}
+async function requestLiveTokenRefresh(): Promise<string> {
+	const response = await axios.post<
+		V2SuccessResponse<{ access_token: string }>
+	>(`${apiModeConfig.liveApiBaseUrl}/v2/users/refresh-token/`, undefined, {
+		withCredentials: true,
+		timeout: 30000,
+		headers: { [AUTH_APP_HEADER]: AUTH_APP },
+	});
+	return response.data.data.access_token;
+}
 
+let liveRenewal: Promise<string> | null = null;
+
+/**
+ * Renew the Live session from the refresh cookie. Nothing else keeps the short-lived
+ * Live token alive while the dashboard is in Test mode. Concurrent callers share one request.
+ */
+function renewLiveAccessToken(): Promise<string> {
+	liveRenewal ??= requestLiveTokenRefresh()
+		.then((token) => {
+			setLiveAccessToken(token);
+			useAuthStore.getState().setAccessToken(token);
+			return token;
+		})
+		.finally(() => {
+			liveRenewal = null;
+		});
+	return liveRenewal;
+}
+
+async function requestTestAccessToken(liveToken: string): Promise<string> {
 	const selectedTenantId = useAuthStore.getState().selectedTenantId;
 	const response = await axios.post<
 		V2SuccessResponse<{ access_token: string }>
@@ -69,6 +94,22 @@ async function mintTestAccessToken(): Promise<string> {
 	return token;
 }
 
+async function mintTestAccessToken(): Promise<string> {
+	const liveToken = getLiveAccessToken();
+	if (!liveToken) {
+		return requestTestAccessToken(await renewLiveAccessToken());
+	}
+
+	try {
+		return await requestTestAccessToken(liveToken);
+	} catch (error) {
+		if (!axios.isAxiosError(error) || error.response?.status !== 401) {
+			throw error;
+		}
+		return requestTestAccessToken(await renewLiveAccessToken());
+	}
+}
+
 async function refreshAccessTokenForActiveMode(): Promise<string> {
 	const mode = useApiModeStore.getState().mode;
 	if (usesEphemeralTestToken && mode === "test") {
@@ -77,14 +118,7 @@ async function refreshAccessTokenForActiveMode(): Promise<string> {
 		return token;
 	}
 
-	const response = await axios.post<
-		V2SuccessResponse<{ access_token: string }>
-	>(`${apiModeConfig.liveApiBaseUrl}/v2/users/refresh-token/`, undefined, {
-		withCredentials: true,
-		timeout: 30000,
-		headers: { [AUTH_APP_HEADER]: AUTH_APP },
-	});
-	return response.data.data.access_token;
+	return renewLiveAccessToken();
 }
 
 const { http, getAccessTokenKey, setAccessToken, setTokens, getAccessToken } =
