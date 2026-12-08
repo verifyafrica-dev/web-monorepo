@@ -362,6 +362,12 @@ export const useSendVerificationEmailV2Mutation = () => {
 	});
 };
 
+export const useSendMixedSessionEmailV2Mutation = () =>
+	useMutation({
+		mutationFn: (sessionId: string) =>
+			VERIFICATIONS_V2_API.MIXED_SESSION_SEND_EMAIL(sessionId),
+	});
+
 export const useRefreshVerificationStatusV2Mutation = () => {
 	const queryClient = useQueryClient();
 

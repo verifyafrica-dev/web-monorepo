@@ -45,6 +45,8 @@ const VERIFICATIONS_V2_ENDPOINTS = {
 		`/v2/verifications/requests/${verificationId}/proofs/${proofKey}/`,
 	requestSendEmail: (verificationId: string) =>
 		`/v2/verifications/requests/${verificationId}/send-email/`,
+	mixedSessionSendEmail: (sessionId: string) =>
+		`/v2/verifications/mixed-sessions/${sessionId}/send-email/`,
 	requestRefreshStatus: (verificationId: string) =>
 		`/v2/verifications/requests/${verificationId}/refresh-status/`,
 	mixedVerifications: "/v2/verifications/mixed-verifications/",
@@ -160,6 +162,10 @@ export const VERIFICATIONS_V2_API = {
 		await $http
 			.post(VERIFICATIONS_V2_ENDPOINTS.requestSendEmail(verificationId))
 			.then((res) => unwrapV2Data<VerificationSendEmailData>(res)),
+
+	MIXED_SESSION_SEND_EMAIL: async (sessionId: string): Promise<void> => {
+		await $http.post(VERIFICATIONS_V2_ENDPOINTS.mixedSessionSendEmail(sessionId));
+	},
 
 	REQUEST_REFRESH_STATUS: async (
 		verificationId: string,

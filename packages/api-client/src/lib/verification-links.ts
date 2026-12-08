@@ -27,6 +27,8 @@ export type HostedLinkResult = {
 	customerEmail: string;
 	expirationTime?: string;
 	hostedLink: VerificationLink | null;
+	/** Set for mixed verifications, which are emailed per session. */
+	mixedSessionId?: string;
 };
 
 export function buildHostedVerificationPath(linkToken: string) {
@@ -102,6 +104,7 @@ export function buildMixedSessionLinkResult(
 	return {
 		verificationUrl,
 		customerEmail,
+		mixedSessionId: session?.session_id,
 		hostedLink: linkToken
 			? {
 					id: session?.session_id ?? "",
