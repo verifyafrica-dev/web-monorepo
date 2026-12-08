@@ -1,7 +1,10 @@
 import { CheckIcon, CopyIcon, EnvelopeSimpleIcon } from "@phosphor-icons/react";
 import { toast } from "sonner";
 
-import { useSendVerificationEmailV2Mutation } from "#/api/http/v2/verifications/verifications.hooks";
+import {
+	useSendMixedSessionEmailV2Mutation,
+	useSendVerificationEmailV2Mutation,
+} from "#/api/http/v2/verifications/verifications.hooks";
 import { Button } from "@verifyafrica/ui/components/ui/button";
 import { Card, CardContent } from "@verifyafrica/ui/components/ui/card";
 import { useClipboard } from "@verifyafrica/ui/hooks/use-clipboard";
@@ -18,17 +21,23 @@ export function HostedVerificationLinkCard({
 		successMessage: "Verification link copied.",
 		errorMessage: "Unable to copy verification link.",
 	});
-	const sendEmailMutation = useSendVerificationEmailV2Mutation();
-	const verificationId = linkResult.hostedLink?.verification_id;
-	const canSendEmail = Boolean(verificationId && linkResult.customerEmail);
+	const verificationEmail = useSendVerificationEmailV2Mutation();
+	const mixedSessionEmail = useSendMixedSessionEmailV2Mutation();
+	const { mixedSessionId } = linkResult;
+	const sendEmailMutation = mixedSessionId
+		? mixedSessionEmail
+		: verificationEmail;
+	const emailTargetId =
+		mixedSessionId ?? linkResult.hostedLink?.verification_id;
+	const canSendEmail = Boolean(emailTargetId && linkResult.customerEmail);
 
 	async function handleSendEmail() {
-		if (!verificationId) {
+		if (!emailTargetId) {
 			return;
 		}
 
 		try {
-			await sendEmailMutation.mutateAsync(verificationId);
+			await sendEmailMutation.mutateAsync(emailTargetId);
 			toast.success("Verification email sent successfully.");
 		} catch {
 			toast.error("Unable to send verification email right now.");
