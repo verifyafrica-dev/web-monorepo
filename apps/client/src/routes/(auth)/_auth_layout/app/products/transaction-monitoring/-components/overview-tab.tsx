@@ -8,6 +8,7 @@ import {
 	CardTitle,
 } from "@verifyafrica/ui/components/ui/card";
 import { CodeBlock } from "#/components/ui-extended/code-block";
+import { BillingCard } from "./billing-card";
 
 const STEPS = [
 	{
@@ -64,7 +65,13 @@ const WEBHOOK_EVENTS = [
 	},
 ] as const;
 
-export function OverviewTab({ onCreate }: { onCreate: () => void }) {
+export function OverviewTab({
+	onCreate,
+	tenantId,
+}: {
+	onCreate: () => void;
+	tenantId: string;
+}) {
 	return (
 		<div className="flex flex-col gap-8">
 			<div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -91,6 +98,8 @@ export function OverviewTab({ onCreate }: { onCreate: () => void }) {
 					</li>
 				))}
 			</ol>
+
+			<BillingCard tenantId={tenantId} />
 
 			<div className="grid gap-6 lg:grid-cols-2">
 				<Card>

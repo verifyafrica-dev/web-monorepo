@@ -7,6 +7,7 @@ import {
 } from "@tanstack/react-query";
 
 import type {
+	TmBillingSummary,
 	TmCase,
 	TmCaseListData,
 	TmCaseListQuery,
@@ -70,6 +71,8 @@ export const TM_V2_QUERY_KEYS = {
 			tenantId,
 			caseId ?? "all",
 		] as const,
+	billing: (tenantId: string) =>
+		["transaction-monitoring-v2", "billing", tenantId] as const,
 	scores: (tenantId: string, params?: TmScoreListQuery) =>
 		["transaction-monitoring-v2", "scores", tenantId, params ?? {}] as const,
 	score: (tenantId: string, transactionId: string) =>
@@ -305,6 +308,7 @@ type TmInvalidateScope =
 	| "cases"
 	| "scores"
 	| "reports"
+	| "billing"
 	| "webhook-events";
 
 function useInvalidateTm() {
@@ -373,6 +377,31 @@ export const useAddTmRuleV2Mutation = (tenantId: string, monitorId: string) => {
 	});
 };
 
+export const useTmBillingV2Query = (
+	tenantId: string | undefined,
+	enabled = true,
+): UseQueryResult<TmBillingSummary> =>
+	useQuery<TmBillingSummary>({
+		queryKey: useOrganizationQueryKey(TM_V2_QUERY_KEYS.billing(tenantId ?? "")),
+		queryFn: () => {
+			if (!tenantId) throw new Error("Tenant ID is required");
+			return TRANSACTION_MONITORING_V2_API.BILLING(tenantId);
+		},
+		enabled: enabled && Boolean(tenantId),
+		staleTime: TM_STALE_TIME,
+	});
+
+export const useBuyTmCheckPackV2Mutation = (tenantId: string) => {
+	const invalidate = useInvalidateTm();
+	return useMutation({
+		mutationFn: (offerId: string) =>
+			TRANSACTION_MONITORING_V2_API.BUY_PACK(tenantId, offerId),
+		onSuccess: () => {
+			void invalidate("billing");
+		},
+	});
+};
+
 export const useTmScoreV2Mutation = (tenantId: string) => {
 	const invalidate = useInvalidateTm();
 	return useMutation({
@@ -384,6 +413,8 @@ export const useTmScoreV2Mutation = (tenantId: string) => {
 			void invalidate("scores");
 			void invalidate("cases");
 			void invalidate("webhook-events");
+			// Scoring uses up a pack check or wallet money.
+			void invalidate("billing");
 		},
 	});
 };

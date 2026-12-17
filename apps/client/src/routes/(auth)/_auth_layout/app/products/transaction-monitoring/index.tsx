@@ -126,7 +126,10 @@ function TransactionMonitoringPage() {
 					</TabsList>
 
 					<TabsContent value="overview">
-						<OverviewTab onCreate={() => goToTab("templates")} />
+						<OverviewTab
+							tenantId={tenantId}
+							onCreate={() => goToTab("templates")}
+						/>
 					</TabsContent>
 					<TabsContent value="templates">
 						<TemplatesTab

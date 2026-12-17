@@ -1,6 +1,7 @@
 import { unwrapV2Data } from "@verifyafrica/api-client/http/shared";
 import type {
 	TmAddRuleResult,
+	TmBillingSummary,
 	TmCase,
 	TmCaseListData,
 	TmCaseListQuery,
@@ -55,6 +56,8 @@ const TM_V2_ENDPOINTS = {
 	scores: "/v2/transaction-monitoring/scores/",
 	scoreDetail: (transactionId: string) =>
 		`/v2/transaction-monitoring/scores/${encodeURIComponent(transactionId)}/`,
+	billing: "/v2/transaction-monitoring/billing/",
+	billingPacks: "/v2/transaction-monitoring/billing/packs/",
 	outcome: "/v2/transaction-monitoring/outcome/",
 	cases: "/v2/transaction-monitoring/cases/",
 	case: (caseId: string) => `/v2/transaction-monitoring/cases/${caseId}/`,
@@ -165,6 +168,23 @@ export const TRANSACTION_MONITORING_V2_API = {
 			.post(TM_V2_ENDPOINTS.score, data, withTenantHeader(tenantId))
 			.then((res) => unwrapV2Data<TmScoreResult>(res)),
 
+	BILLING: async (tenantId: string): Promise<TmBillingSummary> =>
+		await $http
+			.get(TM_V2_ENDPOINTS.billing, withTenantHeader(tenantId))
+			.then((res) => unwrapV2Data<TmBillingSummary>(res)),
+
+	BUY_PACK: async (
+		tenantId: string,
+		offerId: string,
+	): Promise<TmBillingSummary> =>
+		await $http
+			.post(
+				TM_V2_ENDPOINTS.billingPacks,
+				{ offer_id: offerId },
+				withTenantHeader(tenantId),
+			)
+			.then((res) => unwrapV2Data<TmBillingSummary>(res)),
+
 	OUTCOME: async (
 		tenantId: string,
 		data: TmOutcomePayload,
@@ -231,9 +251,7 @@ export const TRANSACTION_MONITORING_V2_API = {
 				...withTenantHeader(tenantId),
 				params,
 			})
-			.then((res) =>
-				unwrapV2Data<{ count: number; reports: TmReport[] }>(res),
-			),
+			.then((res) => unwrapV2Data<{ count: number; reports: TmReport[] }>(res)),
 
 	CREATE_REPORT: async (
 		tenantId: string,
