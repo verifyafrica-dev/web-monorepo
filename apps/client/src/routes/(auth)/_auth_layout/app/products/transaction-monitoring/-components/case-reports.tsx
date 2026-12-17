@@ -29,6 +29,7 @@ import {
 	REPORT_STATUS_BADGE_CLASS,
 	titleCase,
 } from "../-data";
+import { toastUpdated } from "./sync-toast";
 
 /**
  * Lists reports for a case (persisted via GET /reports/?case_id=…) and moves
@@ -142,7 +143,8 @@ function ReportCard({
 				},
 			},
 			{
-				onSuccess: () => toast.success(`Report marked ${formatReportAction(status)}`),
+				onSuccess: (result) =>
+					toastUpdated(`Report marked ${formatReportAction(status)}`, result),
 				onError: (error) =>
 					toast.error(getV2ErrorMessage(error, "Failed to update report.")),
 			},
@@ -154,7 +156,7 @@ function ReportCard({
 		updateMutation.mutate(
 			{ reportId: report.report_id, payload: { narrative } },
 			{
-				onSuccess: () => toast.success("Narrative saved"),
+				onSuccess: (result) => toastUpdated("Narrative saved", result),
 				onError: (error) =>
 					toast.error(getV2ErrorMessage(error, "Failed to save narrative.")),
 			},

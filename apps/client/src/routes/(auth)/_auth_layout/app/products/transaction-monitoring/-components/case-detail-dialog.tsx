@@ -43,6 +43,7 @@ import {
 	titleCase,
 } from "../-data";
 import { CaseReports } from "./case-reports";
+import { toastUpdated } from "./sync-toast";
 
 interface CaseDetailDialogProps {
 	tenantId: string;
@@ -113,9 +114,9 @@ function CaseDetailBody({
 		updateMutation.mutate(
 			{ caseId: item.case_id, payload: editPayload },
 			{
-				onSuccess: () => {
+				onSuccess: (result) => {
 					setNewTransactionId("");
-					toast.success("Case updated");
+					toastUpdated("Case updated", result);
 				},
 				onError: (error) =>
 					toast.error(getV2ErrorMessage(error, "Failed to update case.")),
@@ -127,8 +128,8 @@ function CaseDetailBody({
 		updateMutation.mutate(
 			{ caseId: item.case_id, payload: { status } },
 			{
-				onSuccess: () =>
-					toast.success(`Case moved to ${formatCaseStatus(status)}`),
+				onSuccess: (result) =>
+					toastUpdated(`Case moved to ${formatCaseStatus(status)}`, result),
 				onError: (error) =>
 					toast.error(getV2ErrorMessage(error, "Failed to update case.")),
 			},
