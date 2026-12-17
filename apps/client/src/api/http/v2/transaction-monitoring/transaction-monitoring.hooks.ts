@@ -413,7 +413,7 @@ export const useTmScoreV2Mutation = (tenantId: string) => {
 			void invalidate("scores");
 			void invalidate("cases");
 			void invalidate("webhook-events");
-			// Scoring uses up a pack check or wallet money.
+			// Scoring uses up a bundle check or wallet money.
 			void invalidate("billing");
 		},
 	});

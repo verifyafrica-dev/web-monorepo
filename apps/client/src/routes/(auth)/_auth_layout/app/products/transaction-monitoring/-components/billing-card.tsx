@@ -64,7 +64,7 @@ function Stat({ label, value }: { label: string; value: string }) {
 	);
 }
 
-/** What a scored transaction costs, the prepaid check packs left, and the wallet that pays when none are. */
+/** What a scored transaction costs, the prepaid check bundles left, and the wallet that pays when none are. */
 export function BillingCard({ tenantId }: { tenantId: string }) {
 	const query = useTmBillingV2Query(tenantId);
 
@@ -93,7 +93,7 @@ function BillingBody({
 			<CardHeader>
 				<CardTitle>Billing</CardTitle>
 				<CardDescription>
-					Each scored transaction uses one check from a pack. When no pack
+					Each scored transaction uses one check from a bundle. When no bundle
 					checks are left, it is charged to your wallet at the price below.
 					Repeating a request with the same client reference is never charged
 					twice.
@@ -109,7 +109,7 @@ function BillingBody({
 				<dl className="grid gap-3 sm:grid-cols-3">
 					<Stat label="Price per scored transaction" value={price} />
 					<Stat
-						label="Checks left in packs"
+						label="Checks left in bundles"
 						value={billing.checks_remaining.toLocaleString("en-US")}
 					/>
 					<Stat
@@ -128,8 +128,8 @@ function BillingBody({
 					/>
 				) : (
 					<p className="text-sm text-muted-foreground">
-						You have no check packs. Scores are charged to your wallet. Need a
-						pack of checks? Contact VerifyAfrica.
+						You have no check bundles. Scores are charged to your wallet. Need a
+						bundle of checks? Contact VerifyAfrica.
 					</p>
 				)}
 
@@ -154,7 +154,7 @@ function BillingBody({
 	);
 }
 
-/** All usable packs added together, with a note for any checks that expire. */
+/** All usable bundles added together, with a note for any checks that expire. */
 function ChecksLeft({
 	packs,
 	remaining,
@@ -225,7 +225,7 @@ function BuyChecks({
 				setSelected(null);
 			},
 			onError: (error) => {
-				toast.error(getV2ErrorMessage(error, "Could not buy this pack."));
+				toast.error(getV2ErrorMessage(error, "Could not buy this bundle."));
 				setSelected(null);
 			},
 		});
@@ -236,7 +236,7 @@ function BuyChecks({
 			<div className="flex flex-col gap-1">
 				<h3 className="text-sm font-semibold">Buy checks</h3>
 				<p className="text-sm text-muted-foreground">
-					Buy a pack and pay from your wallet (
+					Buy a bundle and pay from your wallet (
 					{formatAmount(walletBalance, walletCurrency)} available).
 				</p>
 			</div>
