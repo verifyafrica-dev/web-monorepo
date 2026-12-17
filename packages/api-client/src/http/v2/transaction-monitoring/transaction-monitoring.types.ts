@@ -324,7 +324,7 @@ export interface TmScoreResult {
 	billing?: TmScoreCharge;
 }
 
-/** What paid for one scored transaction: a prepaid pack check, the wallet, or nothing. */
+/** What paid for one scored transaction: a prepaid bundle check, the wallet, or nothing. */
 export interface TmScoreCharge {
 	source: "pack" | "wallet" | "none";
 	amount: string;
@@ -359,7 +359,7 @@ export interface TmBillingSummary {
 	} | null;
 	checks_remaining: number;
 	packs: TmBillingPack[];
-	/** Packs the tenant can buy, paid from the wallet. */
+	/** Bundles the tenant can buy, paid from the wallet. */
 	offers: TmPackOffer[];
 	wallet_balance: string;
 	wallet_currency: string | null;
