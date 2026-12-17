@@ -320,6 +320,49 @@ export interface TmScoreResult {
 	missing_optional_fields?: string[];
 	/** Features/signals that matched for this transaction. */
 	matched_features?: string[];
+	/** What paid for this score. Only present on the response to a new score. */
+	billing?: TmScoreCharge;
+}
+
+/** What paid for one scored transaction: a prepaid pack check, the wallet, or nothing. */
+export interface TmScoreCharge {
+	source: "pack" | "wallet" | "none";
+	amount: string;
+	currency: string;
+}
+
+export interface TmBillingPack {
+	pack_id: string;
+	quantity: number;
+	remaining: number;
+	expires_at: string | null;
+	purchased_at: string;
+}
+
+export interface TmPackOffer {
+	offer_id: string;
+	name: string;
+	quantity: number;
+	price: string;
+	currency: string;
+	expires_after_days: number | null;
+}
+
+export interface TmBillingSummary {
+	/** False when charging is switched off for the whole environment. */
+	billing_enabled: boolean;
+	/** Price of one scored transaction; null when transaction monitoring has no price set up. */
+	price: {
+		amount: string;
+		currency: string;
+		source: "plan" | "tenant_override";
+	} | null;
+	checks_remaining: number;
+	packs: TmBillingPack[];
+	/** Packs the tenant can buy, paid from the wallet. */
+	offers: TmPackOffer[];
+	wallet_balance: string;
+	wallet_currency: string | null;
 }
 
 export interface TmScoreListData {

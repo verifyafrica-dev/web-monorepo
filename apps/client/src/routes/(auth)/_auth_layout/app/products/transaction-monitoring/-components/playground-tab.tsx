@@ -301,6 +301,16 @@ export function PlaygroundTab({ tenantId }: { tenantId: string }) {
 									</div>
 								)}
 
+								{result.billing && (
+									<p className="text-xs text-muted-foreground">
+										{result.billing.source === "pack"
+											? "Charged: 1 check from your pack."
+											: result.billing.source === "wallet"
+												? `Charged: ${result.billing.amount} ${result.billing.currency} from your wallet.`
+												: "Not charged."}
+									</p>
+								)}
+
 								{result.ctr?.reportable && (
 									<Alert>
 										<WarningIcon />
