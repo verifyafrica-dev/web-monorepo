@@ -361,6 +361,15 @@ export interface TmOutcomeResult {
 /* Cases & reports                                                            */
 /* -------------------------------------------------------------------------- */
 
+/**
+ * How a case or report update reached Autogon. The update is always saved here;
+ * `failed` means Autogon did not accept it, so the two may differ.
+ */
+export interface TmUpstreamSync {
+	status: "synced" | "failed" | "not_linked" | "skipped";
+	message?: string;
+}
+
 export interface TmCase {
 	case_id: string;
 	title: string;
@@ -376,6 +385,8 @@ export interface TmCase {
 	allowed_next_statuses: TmCaseStatus[];
 	created_at: string;
 	updated_at: string;
+	/** Only present on the response to an update. */
+	upstream_sync?: TmUpstreamSync;
 }
 
 export interface TmCaseListData {
@@ -430,6 +441,8 @@ export interface TmReport {
 	allowed_next_statuses?: TmReportStatus[];
 	created_at: string;
 	updated_at?: string;
+	/** Only present on the response to an update. */
+	upstream_sync?: TmUpstreamSync;
 }
 
 export interface TmUpdateReportPayload {
