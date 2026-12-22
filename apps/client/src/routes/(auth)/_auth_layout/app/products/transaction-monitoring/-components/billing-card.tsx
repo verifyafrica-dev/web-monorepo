@@ -1,9 +1,9 @@
 import { Link } from "@tanstack/react-router";
 import { getV2ErrorMessage } from "@verifyafrica/api-client/http/shared";
 import type {
-	TmBillingPack,
 	TmBillingSummary,
-	TmPackOffer,
+	TmCurrentPlan,
+	TmPlan,
 } from "@verifyafrica/api-client/http/v2/transaction-monitoring/transaction-monitoring.types";
 import {
 	AlertDialog,
@@ -28,9 +28,12 @@ import { Skeleton } from "@verifyafrica/ui/components/ui/skeleton";
 import { useState } from "react";
 import { toast } from "sonner";
 import {
-	useBuyTmCheckPackV2Mutation,
+	useChooseTmPlanV2Mutation,
 	useTmBillingV2Query,
 } from "#/api/http/v2/transaction-monitoring/transaction-monitoring.hooks";
+
+const CONTACT_SALES_HREF =
+	"mailto:support@verifyafrica.io?subject=Custom%20transaction%20monitoring%20plan";
 
 function formatAmount(amount: string, currency: string | null) {
 	const value = Number(amount);
@@ -45,6 +48,10 @@ function formatAmount(amount: string, currency: string | null) {
 	} catch {
 		return `${amount} ${currency ?? ""}`.trim();
 	}
+}
+
+function formatCount(value: number) {
+	return value.toLocaleString("en-US");
 }
 
 function formatDate(iso: string) {
@@ -64,7 +71,7 @@ function Stat({ label, value }: { label: string; value: string }) {
 	);
 }
 
-/** What a scored transaction costs, the prepaid check bundles left, and the wallet that pays when none are. */
+/** The plan the client is on and its usage, the plans to choose from, and the wallet that pays for them. */
 export function BillingCard({ tenantId }: { tenantId: string }) {
 	const query = useTmBillingV2Query(tenantId);
 
@@ -84,19 +91,19 @@ function BillingBody({
 	billing: TmBillingSummary;
 	tenantId: string;
 }) {
-	const price = billing.price
+	const plan = billing.plan;
+	const perScore = billing.price
 		? formatAmount(billing.price.amount, billing.price.currency)
-		: "Not set up";
+		: null;
 
 	return (
 		<Card>
 			<CardHeader>
 				<CardTitle>Billing</CardTitle>
 				<CardDescription>
-					Each scored transaction uses one check from a bundle. When no bundle
-					checks are left, it is charged to your wallet at the price below.
-					Repeating a request with the same client reference is never charged
-					twice.
+					Your plan includes a number of scored transactions each month. Scores
+					past it are charged to your wallet. Repeating a request with the same
+					client reference is never counted or charged twice.
 				</CardDescription>
 			</CardHeader>
 			<CardContent className="flex flex-col gap-5">
@@ -107,10 +114,16 @@ function BillingBody({
 				)}
 
 				<dl className="grid gap-3 sm:grid-cols-3">
-					<Stat label="Price per scored transaction" value={price} />
+					<Stat label="Plan" value={plan ? plan.name : "No plan"} />
 					<Stat
-						label="Checks left in bundles"
-						value={billing.checks_remaining.toLocaleString("en-US")}
+						label="Scored this month"
+						value={
+							plan
+								? plan.monthly_allowance === null
+									? formatCount(plan.used)
+									: `${formatCount(plan.used)} of ${formatCount(plan.monthly_allowance)}`
+								: "-"
+						}
 					/>
 					<Stat
 						label="Wallet balance"
@@ -121,22 +134,22 @@ function BillingBody({
 					/>
 				</dl>
 
-				{billing.packs.length > 0 ? (
-					<ChecksLeft
-						packs={billing.packs}
-						remaining={billing.checks_remaining}
-					/>
+				{plan ? (
+					<PlanUsage plan={plan} />
 				) : (
 					<p className="text-sm text-muted-foreground">
-						You have no check bundles. Scores are charged to your wallet. Need a
-						bundle of checks? Contact VerifyAfrica.
+						You are not on a plan, so each scored transaction is charged to your
+						wallet
+						{perScore ? ` at ${perScore}` : ""}. Choose a plan below to include
+						a monthly number of scores.
 					</p>
 				)}
 
-				{billing.billing_enabled && billing.offers.length > 0 && (
-					<BuyChecks
+				{billing.billing_enabled && billing.plans.length > 0 && (
+					<ChoosePlan
 						tenantId={tenantId}
-						offers={billing.offers}
+						plans={billing.plans}
+						current={plan}
 						walletBalance={billing.wallet_balance}
 						walletCurrency={billing.wallet_currency}
 					/>
@@ -154,78 +167,68 @@ function BillingBody({
 	);
 }
 
-/** All usable bundles added together, with a note for any checks that expire. */
-function ChecksLeft({
-	packs,
-	remaining,
-}: {
-	packs: TmBillingPack[];
-	remaining: number;
-}) {
-	const total = packs.reduce((sum, pack) => sum + pack.quantity, 0);
-	const expiringByDate = new Map<string, number>();
-	for (const pack of packs) {
-		if (!pack.expires_at) continue;
-		expiringByDate.set(
-			pack.expires_at,
-			(expiringByDate.get(pack.expires_at) ?? 0) + pack.remaining,
-		);
-	}
-	const expiring = [...expiringByDate.entries()].sort(([a], [b]) =>
-		a.localeCompare(b),
-	);
-
+function PlanUsage({ plan }: { plan: TmCurrentPlan }) {
+	const allowance = plan.monthly_allowance;
 	return (
 		<div className="flex flex-col gap-1.5">
 			<div className="flex items-baseline justify-between gap-3 text-sm">
 				<span className="font-medium tabular-nums">
-					{remaining.toLocaleString("en-US")} of {total.toLocaleString("en-US")}{" "}
-					checks left
+					{allowance === null
+						? `${formatCount(plan.used)} scored this month, unlimited plan`
+						: `${formatCount(plan.remaining ?? 0)} of ${formatCount(allowance)} scores left this month`}
 				</span>
-				{expiring.length === 0 && (
-					<span className="text-xs text-muted-foreground">Does not expire</span>
-				)}
+				<span className="text-xs text-muted-foreground">
+					Plan ends {formatDate(plan.period_end)}
+				</span>
 			</div>
-			<Progress value={total > 0 ? (remaining / total) * 100 : 0} />
-			{expiring.length > 0 && (
-				<ul className="flex flex-col gap-0.5 text-xs text-muted-foreground">
-					{expiring.map(([date, count]) => (
-						<li key={date}>
-							{count.toLocaleString("en-US")} expire on {formatDate(date)}
-						</li>
-					))}
-				</ul>
+			{allowance !== null && (
+				<Progress
+					value={Math.max(0, ((plan.remaining ?? 0) / allowance) * 100)}
+				/>
+			)}
+			{plan.over_allowance > 0 && (
+				<p className="text-xs text-muted-foreground">
+					{formatCount(plan.over_allowance)} scores past your allowance, charged{" "}
+					{formatAmount(plan.overage_price, plan.currency)} each from your
+					wallet.
+				</p>
 			)}
 		</div>
 	);
 }
 
-function BuyChecks({
+function planSummary(plan: TmPlan) {
+	return plan.monthly_allowance === null
+		? "Unlimited scored transactions a month"
+		: `${formatCount(plan.monthly_allowance)} scored transactions a month`;
+}
+
+function ChoosePlan({
 	tenantId,
-	offers,
+	plans,
+	current,
 	walletBalance,
 	walletCurrency,
 }: {
 	tenantId: string;
-	offers: TmPackOffer[];
+	plans: TmPlan[];
+	current: TmCurrentPlan | null;
 	walletBalance: string;
 	walletCurrency: string | null;
 }) {
-	const [selected, setSelected] = useState<TmPackOffer | null>(null);
-	const buyMutation = useBuyTmCheckPackV2Mutation(tenantId);
+	const [selected, setSelected] = useState<TmPlan | null>(null);
+	const chooseMutation = useChooseTmPlanV2Mutation(tenantId);
 
-	function confirmPurchase() {
+	function confirmChoice() {
 		if (!selected) return;
-		const bought = selected;
-		buyMutation.mutate(bought.offer_id, {
+		const chosen = selected;
+		chooseMutation.mutate(chosen.plan_id, {
 			onSuccess: () => {
-				toast.success(
-					`${bought.quantity.toLocaleString("en-US")} checks added to your account`,
-				);
+				toast.success(`You are now on the ${chosen.name} plan`);
 				setSelected(null);
 			},
 			onError: (error) => {
-				toast.error(getV2ErrorMessage(error, "Could not buy this bundle."));
+				toast.error(getV2ErrorMessage(error, "Could not start this plan."));
 				setSelected(null);
 			},
 		});
@@ -234,73 +237,92 @@ function BuyChecks({
 	return (
 		<div className="flex flex-col gap-3 border-t pt-5">
 			<div className="flex flex-col gap-1">
-				<h3 className="text-sm font-semibold">Buy checks</h3>
+				<h3 className="text-sm font-semibold">Plans</h3>
 				<p className="text-sm text-muted-foreground">
-					Buy a bundle and pay from your wallet (
-					{formatAmount(walletBalance, walletCurrency)} available).
+					The monthly fee is taken from your wallet (
+					{formatAmount(walletBalance, walletCurrency)} available) and covers 30
+					days.
 				</p>
 			</div>
-			<ul className="grid gap-3 sm:grid-cols-3">
-				{offers.map((offer) => (
-					<li
-						key={offer.offer_id}
-						className="flex flex-col gap-2 rounded-lg border p-3"
-					>
-						<span className="text-sm font-medium">{offer.name}</span>
-						<span className="text-xl font-semibold tabular-nums">
-							{formatAmount(offer.price, offer.currency)}
-						</span>
-						<span className="text-xs text-muted-foreground">
-							{formatAmount(
-								String(Number(offer.price) / offer.quantity),
-								offer.currency,
-							)}{" "}
-							per check
-							{offer.expires_after_days
-								? ` · expires after ${offer.expires_after_days} days`
-								: ""}
-						</span>
-						<Button
-							size="sm"
-							variant="outline"
-							onClick={() => setSelected(offer)}
+			<ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+				{plans.map((plan) => {
+					const isCurrent = current?.plan_id === plan.plan_id;
+					return (
+						<li
+							key={plan.plan_id}
+							className="flex flex-col gap-2 rounded-lg border p-3"
 						>
-							Buy
-						</Button>
-					</li>
-				))}
+							<span className="text-sm font-medium">{plan.name}</span>
+							{plan.is_self_serve ? (
+								<span className="text-xl font-semibold tabular-nums">
+									{formatAmount(plan.monthly_price, plan.currency)}
+									<span className="text-xs font-normal text-muted-foreground">
+										{" "}
+										/ month
+									</span>
+								</span>
+							) : (
+								<span className="text-xl font-semibold">Custom price</span>
+							)}
+							<span className="text-xs text-muted-foreground">
+								{planSummary(plan)}
+								{plan.is_self_serve && Number(plan.overage_price) > 0
+									? `, then ${formatAmount(plan.overage_price, plan.currency)} per extra score`
+									: ""}
+							</span>
+							{plan.is_self_serve ? (
+								<Button
+									size="sm"
+									variant={isCurrent ? "outline" : "default"}
+									onClick={() => setSelected(plan)}
+								>
+									{isCurrent ? "Renew" : "Choose plan"}
+								</Button>
+							) : (
+								<Button size="sm" variant="outline" asChild>
+									<a href={CONTACT_SALES_HREF}>Contact sales</a>
+								</Button>
+							)}
+						</li>
+					);
+				})}
 			</ul>
 
 			<AlertDialog
 				open={selected !== null}
 				onOpenChange={(open) => {
-					if (!open && !buyMutation.isPending) setSelected(null);
+					if (!open && !chooseMutation.isPending) setSelected(null);
 				}}
 			>
 				<AlertDialogContent>
 					<AlertDialogHeader>
 						<AlertDialogTitle>
-							Buy {selected?.quantity.toLocaleString("en-US")} checks?
+							{current?.plan_id === selected?.plan_id ? "Renew" : "Start"} the{" "}
+							{selected?.name} plan?
 						</AlertDialogTitle>
 						<AlertDialogDescription>
 							{selected
-								? `${formatAmount(selected.price, selected.currency)} will be taken from your wallet. The checks are added to your account straight away.`
+								? `${formatAmount(selected.monthly_price, selected.currency)} will be taken from your wallet and covers 30 days from today. ${
+										current
+											? "This replaces your current plan straight away, with no refund for unused time, and your monthly count starts again."
+											: ""
+									}`
 								: null}
 						</AlertDialogDescription>
 					</AlertDialogHeader>
 					<AlertDialogFooter>
-						<AlertDialogCancel disabled={buyMutation.isPending}>
+						<AlertDialogCancel disabled={chooseMutation.isPending}>
 							Cancel
 						</AlertDialogCancel>
 						<AlertDialogAction
-							disabled={buyMutation.isPending}
+							disabled={chooseMutation.isPending}
 							onClick={(event) => {
-								// Keep the dialog open until the purchase finishes.
+								// Keep the dialog open until the payment finishes.
 								event.preventDefault();
-								confirmPurchase();
+								confirmChoice();
 							}}
 						>
-							{buyMutation.isPending ? "Buying…" : "Confirm purchase"}
+							{chooseMutation.isPending ? "Starting…" : "Confirm"}
 						</AlertDialogAction>
 					</AlertDialogFooter>
 				</AlertDialogContent>

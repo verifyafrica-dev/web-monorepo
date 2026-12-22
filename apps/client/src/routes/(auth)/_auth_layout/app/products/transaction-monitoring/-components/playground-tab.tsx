@@ -303,8 +303,8 @@ export function PlaygroundTab({ tenantId }: { tenantId: string }) {
 
 								{result.billing && (
 									<p className="text-xs text-muted-foreground">
-										{result.billing.source === "pack"
-											? "Charged: 1 check from your bundle."
+										{result.billing.source === "plan"
+											? "Counted in your plan's monthly allowance."
 											: result.billing.source === "wallet"
 												? `Charged: ${result.billing.amount} ${result.billing.currency} from your wallet.`
 												: "Not charged."}

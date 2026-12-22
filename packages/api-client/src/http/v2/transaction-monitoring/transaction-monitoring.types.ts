@@ -324,43 +324,52 @@ export interface TmScoreResult {
 	billing?: TmScoreCharge;
 }
 
-/** What paid for one scored transaction: a prepaid bundle check, the wallet, or nothing. */
+/** What paid for one scored transaction: the plan's allowance, the wallet, or nothing. */
 export interface TmScoreCharge {
-	source: "pack" | "wallet" | "none";
+	source: "plan" | "wallet" | "none";
 	amount: string;
 	currency: string;
 }
 
-export interface TmBillingPack {
-	pack_id: string;
-	quantity: number;
-	remaining: number;
-	expires_at: string | null;
-	purchased_at: string;
+/** A monthly plan on offer. `monthly_allowance` is null for unlimited. */
+export interface TmPlan {
+	plan_id: string;
+	name: string;
+	monthly_allowance: number | null;
+	monthly_price: string;
+	currency: string;
+	/** Charged from the wallet for each score past the allowance. */
+	overage_price: string;
+	/** False: staff assign it, so the dashboard says "Contact sales". */
+	is_self_serve: boolean;
 }
 
-export interface TmPackOffer {
-	offer_id: string;
+/** The plan the tenant is on now and how much of this period's allowance it has used. */
+export interface TmCurrentPlan {
+	plan_id: string;
 	name: string;
-	quantity: number;
-	price: string;
+	monthly_allowance: number | null;
+	used: number;
+	remaining: number | null;
+	over_allowance: number;
+	overage_price: string;
+	monthly_price: string;
 	currency: string;
-	expires_after_days: number | null;
+	period_start: string;
+	period_end: string;
 }
 
 export interface TmBillingSummary {
 	/** False when charging is switched off for the whole environment. */
 	billing_enabled: boolean;
-	/** Price of one scored transaction; null when transaction monitoring has no price set up. */
+	/** Per-score price without a plan; null when transaction monitoring has no price set up. */
 	price: {
 		amount: string;
 		currency: string;
 		source: "plan" | "tenant_override";
 	} | null;
-	checks_remaining: number;
-	packs: TmBillingPack[];
-	/** Bundles the tenant can buy, paid from the wallet. */
-	offers: TmPackOffer[];
+	plan: TmCurrentPlan | null;
+	plans: TmPlan[];
 	wallet_balance: string;
 	wallet_currency: string | null;
 }

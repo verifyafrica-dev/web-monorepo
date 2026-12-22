@@ -57,7 +57,7 @@ const TM_V2_ENDPOINTS = {
 	scoreDetail: (transactionId: string) =>
 		`/v2/transaction-monitoring/scores/${encodeURIComponent(transactionId)}/`,
 	billing: "/v2/transaction-monitoring/billing/",
-	billingPacks: "/v2/transaction-monitoring/billing/packs/",
+	billingSubscription: "/v2/transaction-monitoring/billing/subscription/",
 	outcome: "/v2/transaction-monitoring/outcome/",
 	cases: "/v2/transaction-monitoring/cases/",
 	case: (caseId: string) => `/v2/transaction-monitoring/cases/${caseId}/`,
@@ -173,14 +173,14 @@ export const TRANSACTION_MONITORING_V2_API = {
 			.get(TM_V2_ENDPOINTS.billing, withTenantHeader(tenantId))
 			.then((res) => unwrapV2Data<TmBillingSummary>(res)),
 
-	BUY_PACK: async (
+	CHOOSE_PLAN: async (
 		tenantId: string,
-		offerId: string,
+		planId: string,
 	): Promise<TmBillingSummary> =>
 		await $http
 			.post(
-				TM_V2_ENDPOINTS.billingPacks,
-				{ offer_id: offerId },
+				TM_V2_ENDPOINTS.billingSubscription,
+				{ plan_id: planId },
 				withTenantHeader(tenantId),
 			)
 			.then((res) => unwrapV2Data<TmBillingSummary>(res)),
