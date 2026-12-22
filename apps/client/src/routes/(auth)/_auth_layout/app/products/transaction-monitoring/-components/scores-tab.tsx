@@ -1,0 +1,421 @@
+import { getV2ErrorMessage } from "@verifyafrica/api-client/http/shared";
+import {
+	TM_OUTCOMES,
+	TM_VERDICTS,
+	type TmOutcome,
+	type TmScoreResult,
+	type TmVerdict,
+} from "@verifyafrica/api-client/http/v2/transaction-monitoring/transaction-monitoring.types";
+import { Badge } from "@verifyafrica/ui/components/ui/badge";
+import { Button } from "@verifyafrica/ui/components/ui/button";
+import { Card, CardContent } from "@verifyafrica/ui/components/ui/card";
+import {
+	Select,
+	SelectContent,
+	SelectItem,
+	SelectTrigger,
+	SelectValue,
+} from "@verifyafrica/ui/components/ui/select";
+import {
+	Sheet,
+	SheetContent,
+	SheetDescription,
+	SheetHeader,
+	SheetTitle,
+} from "@verifyafrica/ui/components/ui/sheet";
+import { Skeleton } from "@verifyafrica/ui/components/ui/skeleton";
+import {
+	Table,
+	TableBody,
+	TableCell,
+	TableHead,
+	TableHeader,
+	TableRow,
+} from "@verifyafrica/ui/components/ui/table";
+import { createSkeletonKeys } from "@verifyafrica/ui/lib/skeleton-keys";
+import { cn } from "@verifyafrica/ui/lib/utils";
+import { useState } from "react";
+import { toast } from "sonner";
+import {
+	useTmMonitorsV2Query,
+	useTmOutcomeV2Mutation,
+	useTmScoresV2Query,
+	useTmScoreV2Query,
+} from "#/api/http/v2/transaction-monitoring/transaction-monitoring.hooks";
+import {
+	clampPage,
+	formatDateTime,
+	TM_PAGE_SIZE,
+	titleCase,
+	VERDICT_BADGE_CLASS,
+} from "../-data";
+import { PaginationBar } from "./pagination-bar";
+
+const ALL = "all";
+
+export function ScoresTab({ tenantId }: { tenantId: string }) {
+	const [verdictFilter, setVerdictFilter] = useState<string>(ALL);
+	const [monitorFilter, setMonitorFilter] = useState<string>(ALL);
+	const [page, setPage] = useState(1);
+	const [selectedTransactionId, setSelectedTransactionId] = useState<
+		string | null
+	>(null);
+
+	const monitorsQuery = useTmMonitorsV2Query(tenantId);
+	const monitors = monitorsQuery.data?.monitors ?? [];
+	const monitorNames = new Map(
+		monitors.map((monitor) => [monitor.monitor_id, monitor.display_name]),
+	);
+
+	const scoresQuery = useTmScoresV2Query(tenantId, {
+		page,
+		per_page: TM_PAGE_SIZE,
+		...(verdictFilter === ALL ? {} : { verdict: verdictFilter as TmVerdict }),
+		...(monitorFilter === ALL ? {} : { monitor_id: monitorFilter }),
+	});
+	const scores = scoresQuery.data?.scores ?? [];
+	const totalPages = scoresQuery.data?.total_pages ?? 1;
+	const hasFilters = verdictFilter !== ALL || monitorFilter !== ALL;
+
+	function handleVerdictChange(value: string) {
+		setVerdictFilter(value);
+		setPage(1);
+	}
+
+	function handleMonitorChange(value: string) {
+		setMonitorFilter(value);
+		setPage(1);
+	}
+
+	return (
+		<div className="flex flex-col gap-6">
+			<div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+				<div className="flex flex-col gap-1">
+					<h2 className="text-lg font-semibold tracking-tight">Scores</h2>
+					<p className="max-w-2xl text-sm text-muted-foreground">
+						Every transaction scored by your monitors. Open one to see why it
+						got its verdict and record what actually happened.
+					</p>
+				</div>
+				<div className="flex flex-col gap-2 sm:flex-row">
+					<Select value={verdictFilter} onValueChange={handleVerdictChange}>
+						<SelectTrigger
+							className="w-full sm:w-40"
+							aria-label="Filter by verdict"
+						>
+							<SelectValue />
+						</SelectTrigger>
+						<SelectContent>
+							<SelectItem value={ALL}>All verdicts</SelectItem>
+							{TM_VERDICTS.map((verdict) => (
+								<SelectItem key={verdict} value={verdict}>
+									{titleCase(verdict)}
+								</SelectItem>
+							))}
+						</SelectContent>
+					</Select>
+					<Select value={monitorFilter} onValueChange={handleMonitorChange}>
+						<SelectTrigger
+							className="w-full sm:w-56"
+							aria-label="Filter by monitor"
+						>
+							<SelectValue />
+						</SelectTrigger>
+						<SelectContent>
+							<SelectItem value={ALL}>All monitors</SelectItem>
+							{monitors.map((monitor) => (
+								<SelectItem key={monitor.monitor_id} value={monitor.monitor_id}>
+									{monitor.display_name}
+								</SelectItem>
+							))}
+						</SelectContent>
+					</Select>
+				</div>
+			</div>
+
+			<Card>
+				<CardContent className="pt-6">
+					{scoresQuery.isPending ? (
+						<div className="space-y-3">
+							{createSkeletonKeys(5, "tm-score-row").map((key) => (
+								<Skeleton key={key} className="h-12 rounded-lg" />
+							))}
+						</div>
+					) : scoresQuery.isError ? (
+						<p className="py-12 text-center text-sm text-destructive">
+							{getV2ErrorMessage(
+								scoresQuery.error,
+								"Unable to load scores. Please try again.",
+							)}
+						</p>
+					) : scores.length === 0 ? (
+						<p className="py-12 text-center text-sm text-muted-foreground">
+							{hasFilters
+								? "No scores match these filters."
+								: "No scores yet. Score a transaction from the API or the Test a score tab."}
+						</p>
+					) : (
+						<>
+							<div className="overflow-x-auto rounded-lg border">
+								<Table>
+									<TableHeader>
+										<TableRow className="bg-muted/40 hover:bg-muted/40">
+											{[
+												"Transaction",
+												"Monitor",
+												"Verdict",
+												"Score",
+												"Outcome",
+												"Scored",
+											].map((heading) => (
+												<TableHead
+													key={heading}
+													className="text-xs font-medium tracking-wide uppercase"
+												>
+													{heading}
+												</TableHead>
+											))}
+										</TableRow>
+									</TableHeader>
+									<TableBody>
+										{scores.map((score) => (
+											<TableRow
+												key={score.score_id ?? score.transaction_id}
+												className="cursor-pointer"
+												tabIndex={0}
+												onClick={() =>
+													setSelectedTransactionId(score.transaction_id)
+												}
+												onKeyDown={(event) => {
+													if (event.key === "Enter" || event.key === " ") {
+														event.preventDefault();
+														setSelectedTransactionId(score.transaction_id);
+													}
+												}}
+											>
+												<TableCell className="max-w-48 truncate font-mono text-xs">
+													{score.transaction_id}
+												</TableCell>
+												<TableCell className="max-w-48 truncate">
+													{monitorNames.get(score.monitor_id) ?? "—"}
+												</TableCell>
+												<TableCell>
+													<Badge
+														variant="outline"
+														className={cn(VERDICT_BADGE_CLASS[score.verdict])}
+													>
+														{titleCase(score.verdict)}
+													</Badge>
+												</TableCell>
+												<TableCell className="tabular-nums">
+													{score.overall_score ?? "—"}
+												</TableCell>
+												<TableCell className="text-muted-foreground">
+													{score.outcome ? titleCase(score.outcome) : "—"}
+												</TableCell>
+												<TableCell className="whitespace-nowrap text-muted-foreground">
+													{formatDateTime(score.scored_at)}
+												</TableCell>
+											</TableRow>
+										))}
+									</TableBody>
+								</Table>
+							</div>
+							<PaginationBar
+								page={clampPage(page, totalPages)}
+								totalPages={totalPages}
+								count={scoresQuery.data?.count ?? scores.length}
+								label="score"
+								isFetching={scoresQuery.isFetching}
+								onPageChange={setPage}
+							/>
+						</>
+					)}
+				</CardContent>
+			</Card>
+
+			<ScoreDetailSheet
+				tenantId={tenantId}
+				transactionId={selectedTransactionId}
+				// The list row is shown instantly while the detail request resolves.
+				initialScore={
+					scores.find(
+						(score) => score.transaction_id === selectedTransactionId,
+					) ?? null
+				}
+				monitorName={(monitorId) => monitorNames.get(monitorId) ?? "—"}
+				onClose={() => setSelectedTransactionId(null)}
+			/>
+		</div>
+	);
+}
+
+function ScoreDetailSheet({
+	tenantId,
+	transactionId,
+	initialScore,
+	monitorName,
+	onClose,
+}: {
+	tenantId: string;
+	transactionId: string | null;
+	initialScore: TmScoreResult | null;
+	monitorName: (monitorId: string) => string;
+	onClose: () => void;
+}) {
+	const detailQuery = useTmScoreV2Query(
+		tenantId,
+		transactionId ?? undefined,
+		transactionId !== null,
+	);
+	const outcomeMutation = useTmOutcomeV2Mutation(tenantId);
+	const score = detailQuery.data ?? initialScore;
+
+	function handleOutcome(outcome: TmOutcome) {
+		if (!score) return;
+		outcomeMutation.mutate(
+			{ transaction_id: score.transaction_id, outcome },
+			{
+				// The mutation invalidates the score list and detail queries.
+				onSuccess: () => toast.success("Outcome recorded"),
+				onError: (err) =>
+					toast.error(getV2ErrorMessage(err, "Failed to record outcome.")),
+			},
+		);
+	}
+
+	return (
+		<Sheet
+			open={transactionId !== null}
+			onOpenChange={(open) => !open && onClose()}
+		>
+			<SheetContent className="w-full overflow-y-auto sm:max-w-lg">
+				<SheetHeader>
+					<SheetTitle>Score details</SheetTitle>
+					<SheetDescription className="font-mono break-all">
+						{transactionId}
+					</SheetDescription>
+				</SheetHeader>
+
+				{!score ? (
+					detailQuery.isError ? (
+						<p className="px-4 text-sm text-destructive">
+							{getV2ErrorMessage(
+								detailQuery.error,
+								"Unable to load this score.",
+							)}
+						</p>
+					) : (
+						<div className="space-y-3 px-4">
+							<Skeleton className="h-10 rounded-lg" />
+							<Skeleton className="h-24 rounded-lg" />
+						</div>
+					)
+				) : (
+					<div className="flex flex-col gap-5 px-4 pb-6">
+						<div className="flex items-center justify-between gap-3">
+							<Badge
+								variant="outline"
+								className={cn(
+									"px-3 py-1 text-sm",
+									VERDICT_BADGE_CLASS[score.verdict],
+								)}
+							>
+								{titleCase(score.verdict)}
+							</Badge>
+							<span className="text-xs text-muted-foreground">
+								{formatDateTime(score.scored_at)}
+							</span>
+						</div>
+
+						<p className="text-sm text-muted-foreground">
+							Monitor:{" "}
+							<span className="font-medium text-foreground">
+								{monitorName(score.monitor_id)}
+							</span>
+						</p>
+
+						<dl className="grid grid-cols-3 gap-3 text-center">
+							{[
+								["Rule", score.rule_score],
+								["AI", score.ai_score],
+								["Overall", score.overall_score],
+							].map(([label, value]) => (
+								<div key={label as string} className="rounded-lg border p-3">
+									<dt className="text-xs text-muted-foreground">{label}</dt>
+									<dd className="text-xl font-semibold tabular-nums">
+										{value ?? "—"}
+									</dd>
+								</div>
+							))}
+						</dl>
+
+						{score.reasons.length > 0 && (
+							<div className="flex flex-col gap-2">
+								<p className="text-xs font-medium">Why</p>
+								<ul className="flex flex-col gap-1 text-sm">
+									{score.reasons.map((reason) => (
+										<li
+											key={reason.signal}
+											className="flex justify-between gap-3"
+										>
+											<span>{reason.signal}</span>
+											<span className="text-muted-foreground tabular-nums">
+												+{reason.contribution}
+											</span>
+										</li>
+									))}
+								</ul>
+							</div>
+						)}
+
+						{score.matched_features && score.matched_features.length > 0 && (
+							<div className="flex flex-col gap-2">
+								<p className="text-xs font-medium">Matched features</p>
+								<div className="flex flex-wrap gap-1.5">
+									{score.matched_features.map((feature) => (
+										<Badge key={feature} variant="outline">
+											{titleCase(feature)}
+										</Badge>
+									))}
+								</div>
+							</div>
+						)}
+
+						{score.ctr?.reportable && (
+							<p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800">
+								Reportable as a CTR (threshold{" "}
+								{score.ctr.threshold?.toLocaleString()} {score.ctr.currency}).
+							</p>
+						)}
+
+						<div className="flex flex-col gap-2 border-t pt-4">
+							<p className="text-xs font-medium">
+								{score.outcome
+									? `Outcome recorded: ${titleCase(score.outcome)}`
+									: "What actually happened?"}
+							</p>
+							<div className="flex flex-wrap gap-2">
+								{TM_OUTCOMES.map((outcome) => (
+									<Button
+										key={outcome}
+										type="button"
+										size="sm"
+										variant={score.outcome === outcome ? "default" : "outline"}
+										disabled={outcomeMutation.isPending}
+										onClick={() => handleOutcome(outcome)}
+									>
+										{titleCase(outcome)}
+									</Button>
+								))}
+							</div>
+							<p className="text-xs text-muted-foreground">
+								Reporting outcomes teaches the model.
+							</p>
+						</div>
+					</div>
+				)}
+			</SheetContent>
+		</Sheet>
+	);
+}
