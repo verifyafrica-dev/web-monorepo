@@ -391,11 +391,11 @@ export const useTmBillingV2Query = (
 		staleTime: TM_STALE_TIME,
 	});
 
-export const useBuyTmCheckPackV2Mutation = (tenantId: string) => {
+export const useChooseTmPlanV2Mutation = (tenantId: string) => {
 	const invalidate = useInvalidateTm();
 	return useMutation({
-		mutationFn: (offerId: string) =>
-			TRANSACTION_MONITORING_V2_API.BUY_PACK(tenantId, offerId),
+		mutationFn: (planId: string) =>
+			TRANSACTION_MONITORING_V2_API.CHOOSE_PLAN(tenantId, planId),
 		onSuccess: () => {
 			void invalidate("billing");
 		},
@@ -413,7 +413,7 @@ export const useTmScoreV2Mutation = (tenantId: string) => {
 			void invalidate("scores");
 			void invalidate("cases");
 			void invalidate("webhook-events");
-			// Scoring uses up a bundle check or wallet money.
+			// Scoring uses up some of the plan's allowance, or wallet money.
 			void invalidate("billing");
 		},
 	});
