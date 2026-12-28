@@ -359,6 +359,8 @@ export interface TmCurrentPlan {
 	currency: string;
 	period_start: string;
 	period_end: string;
+	/** Agreed with VerifyAfrica staff: the client cannot replace it while it runs. */
+	assigned_by_staff: boolean;
 }
 
 /** A tenant's assigned plan as staff see it, current or ended. */
@@ -374,6 +376,7 @@ export interface TmAdminSubscription {
 	period_start: string;
 	period_end: string;
 	is_current: boolean;
+	assigned_by_staff: boolean;
 }
 
 export interface TmAdminSubscriptionData {

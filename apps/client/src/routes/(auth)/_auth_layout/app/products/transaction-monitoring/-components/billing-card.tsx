@@ -145,15 +145,30 @@ function BillingBody({
 					</p>
 				)}
 
-				{billing.billing_enabled && billing.plans.length > 0 && (
-					<ChoosePlan
-						tenantId={tenantId}
-						plans={billing.plans}
-						current={plan}
-						walletBalance={billing.wallet_balance}
-						walletCurrency={billing.wallet_currency}
-					/>
+				{plan?.assigned_by_staff && (
+					<p className="rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">
+						VerifyAfrica set up this plan for you.{" "}
+						<a
+							href={CONTACT_SALES_HREF}
+							className="underline underline-offset-2"
+						>
+							Contact us
+						</a>{" "}
+						to change it.
+					</p>
 				)}
+
+				{billing.billing_enabled &&
+					!plan?.assigned_by_staff &&
+					billing.plans.length > 0 && (
+						<ChoosePlan
+							tenantId={tenantId}
+							plans={billing.plans}
+							current={plan}
+							walletBalance={billing.wallet_balance}
+							walletCurrency={billing.wallet_currency}
+						/>
+					)}
 
 				<p className="text-sm text-muted-foreground">
 					Top up your wallet on the{" "}
