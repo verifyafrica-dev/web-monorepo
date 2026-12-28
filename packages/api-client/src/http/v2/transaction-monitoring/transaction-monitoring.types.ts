@@ -350,6 +350,8 @@ export interface TmCurrentPlan {
 	name: string;
 	monthly_allowance: number | null;
 	used: number;
+	/** The count restarts every 30 days while the plan runs. */
+	usage_resets_at: string;
 	remaining: number | null;
 	over_allowance: number;
 	overage_price: string;
@@ -365,6 +367,8 @@ export interface TmAdminSubscription {
 	name: string;
 	monthly_allowance: number | null;
 	used: number;
+	usage_resets_at: string;
+	/** The fee for each month. */
 	price_paid: string;
 	currency: string;
 	period_start: string;

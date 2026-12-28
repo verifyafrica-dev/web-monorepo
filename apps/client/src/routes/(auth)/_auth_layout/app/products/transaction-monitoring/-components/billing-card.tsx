@@ -178,6 +178,8 @@ function PlanUsage({ plan }: { plan: TmCurrentPlan }) {
 						: `${formatCount(plan.remaining ?? 0)} of ${formatCount(allowance)} scores left this month`}
 				</span>
 				<span className="text-xs text-muted-foreground">
+					{plan.usage_resets_at < plan.period_end &&
+						`Count restarts ${formatDate(plan.usage_resets_at)}. `}
 					Plan ends {formatDate(plan.period_end)}
 				</span>
 			</div>

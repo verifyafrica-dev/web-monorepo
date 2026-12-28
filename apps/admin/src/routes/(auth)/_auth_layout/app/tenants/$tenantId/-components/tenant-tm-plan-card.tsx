@@ -149,14 +149,15 @@ export function TenantTmPlanCard({
 							{subscription.used.toLocaleString("en-US")}
 							{subscription.monthly_allowance === null
 								? " scored (unlimited)"
-								: ` of ${subscription.monthly_allowance.toLocaleString("en-US")} scored`}
+								: ` of ${subscription.monthly_allowance.toLocaleString("en-US")} scored this month`}
 						</span>
 						<span className="text-muted-foreground">
 							{formatDate(subscription.period_start)} to{" "}
 							{formatDate(subscription.period_end)}
 						</span>
 						<span className="text-muted-foreground tabular-nums">
-							{subscription.price_paid} {subscription.currency}
+							{formatAmount(subscription.price_paid, subscription.currency)} a
+							month
 						</span>
 					</div>
 				) : (
@@ -234,13 +235,13 @@ function PlanCostSummary({
 		>
 			<p className="font-medium">
 				{needsPrice
-					? "No set fee. Enter the agreed price below."
-					: `Client pays ${formatAmount(agreedPrice || plan.monthly_price, plan.currency)} ${until}`}
+					? "No set fee. Enter the agreed monthly price below."
+					: `Client pays ${formatAmount(agreedPrice || plan.monthly_price, plan.currency)} a month ${until}`}
 			</p>
 			<p className="text-muted-foreground">
 				{plan.monthly_allowance === null
 					? `Includes unlimited scored transactions ${until}.`
-					: `Includes ${plan.monthly_allowance.toLocaleString("en-US")} scored transactions in total ${until}. The count does not restart each month.`}
+					: `Includes ${plan.monthly_allowance.toLocaleString("en-US")} scored transactions a month. The count restarts every 30 days.`}
 			</p>
 			{plan.monthly_allowance !== null && (
 				<p className="text-muted-foreground">
@@ -345,7 +346,7 @@ function AssignPlanDialog({
 					</div>
 					<div className="flex flex-col gap-2">
 						<Label htmlFor="tm-assign-price">
-							Agreed price (USD, optional)
+							Agreed monthly price (USD, optional)
 						</Label>
 						<Input
 							id="tm-assign-price"
