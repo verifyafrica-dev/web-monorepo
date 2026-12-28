@@ -216,10 +216,14 @@ export function TenantTmPlanCard({
 /** What the client pays on the chosen plan, following the agreed price and end date as they change. */
 function PlanCostSummary({
 	plan,
+	allowance,
+	overagePrice,
 	agreedPrice,
 	endDate,
 }: {
 	plan: TmPlan;
+	allowance: number | null;
+	overagePrice: string;
 	agreedPrice: string;
 	endDate: string;
 }) {
@@ -239,14 +243,14 @@ function PlanCostSummary({
 					: `Client pays ${formatAmount(agreedPrice || plan.monthly_price, plan.currency)} a month ${until}`}
 			</p>
 			<p className="text-muted-foreground">
-				{plan.monthly_allowance === null
+				{allowance === null
 					? `Includes unlimited scored transactions ${until}.`
-					: `Includes ${plan.monthly_allowance.toLocaleString("en-US")} scored transactions a month. The count restarts every 30 days.`}
+					: `Includes ${allowance.toLocaleString("en-US")} scored transactions a month. The count restarts every 30 days.`}
 			</p>
-			{plan.monthly_allowance !== null && (
+			{allowance !== null && (
 				<p className="text-muted-foreground">
-					{Number(plan.overage_price) > 0
-						? `Each extra score costs ${formatAmount(plan.overage_price, plan.currency)}, taken from their wallet.`
+					{Number(overagePrice) > 0
+						? `Each extra score costs ${formatAmount(overagePrice, plan.currency)}, taken from their wallet.`
 						: "Extra scores are free."}
 				</p>
 			)}
@@ -271,8 +275,15 @@ function AssignPlanDialog({
 	);
 	const [endDate, setEndDate] = useState(() => dateInput(30));
 	const [price, setPrice] = useState("");
+	const [limit, setLimit] = useState("");
+	const [extraPrice, setExtraPrice] = useState("");
 	const mutation = useAssignTmPlanV2Mutation(tenantId);
 	const selectedPlan = data.plans.find((plan) => plan.plan_id === planId);
+	// Only a plan staff assign has terms to agree; the others are sold as they are.
+	const hasOwnTerms = selectedPlan?.is_self_serve === false;
+	const ownLimit = hasOwnTerms && limit.trim() ? Number(limit) : undefined;
+	const ownExtraPrice =
+		ownLimit !== undefined && extraPrice.trim() ? extraPrice.trim() : undefined;
 
 	function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
 		event.preventDefault();
@@ -282,6 +293,8 @@ function AssignPlanDialog({
 				// The plan runs to the end of the chosen day.
 				period_end: new Date(`${endDate}T23:59:59`).toISOString(),
 				...(price.trim() ? { price_paid: price.trim() } : {}),
+				monthly_allowance: ownLimit,
+				overage_price: ownExtraPrice,
 			},
 			{
 				onSuccess: () => {
@@ -328,6 +341,8 @@ function AssignPlanDialog({
 						{selectedPlan && (
 							<PlanCostSummary
 								plan={selectedPlan}
+								allowance={ownLimit ?? selectedPlan.monthly_allowance}
+								overagePrice={ownExtraPrice ?? selectedPlan.overage_price}
 								agreedPrice={price.trim()}
 								endDate={endDate}
 							/>
@@ -358,6 +373,35 @@ function AssignPlanDialog({
 							onChange={(event) => setPrice(event.target.value)}
 						/>
 					</div>
+					{hasOwnTerms && (
+						<div className="grid gap-4 sm:grid-cols-2">
+							<div className="flex flex-col gap-2">
+								<Label htmlFor="tm-assign-limit">Scores a month</Label>
+								<Input
+									id="tm-assign-limit"
+									type="number"
+									min="1"
+									step="1"
+									value={limit}
+									placeholder="Empty: unlimited"
+									onChange={(event) => setLimit(event.target.value)}
+								/>
+							</div>
+							<div className="flex flex-col gap-2">
+								<Label htmlFor="tm-assign-extra">Price per extra score</Label>
+								<Input
+									id="tm-assign-extra"
+									type="number"
+									min="0"
+									step="0.01"
+									value={extraPrice}
+									disabled={!limit.trim()}
+									placeholder="Empty: free"
+									onChange={(event) => setExtraPrice(event.target.value)}
+								/>
+							</div>
+						</div>
+					)}
 					<DialogFooter>
 						<Button
 							type="button"

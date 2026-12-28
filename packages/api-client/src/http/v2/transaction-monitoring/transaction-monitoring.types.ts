@@ -370,6 +370,7 @@ export interface TmAdminSubscription {
 	monthly_allowance: number | null;
 	used: number;
 	usage_resets_at: string;
+	overage_price: string;
 	/** The fee for each month. */
 	price_paid: string;
 	currency: string;
@@ -388,6 +389,9 @@ export interface TmAssignPlanPayload {
 	plan_id: string;
 	period_end: string;
 	price_paid?: string;
+	/** Terms for this client only. Left out: the plan's own. */
+	monthly_allowance?: number;
+	overage_price?: string;
 }
 
 export interface TmBillingSummary {
