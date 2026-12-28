@@ -389,7 +389,7 @@ function ChoosePlan({
 								<Label htmlFor="tm-choose-renew">Renew automatically</Label>
 								<p className="text-sm text-muted-foreground">
 									{autoRenew
-										? `${formatAmount(selected.monthly_price, selected.currency)} will be taken from your wallet every 30 days, up to a day before the plan ends. You can turn this off at any time.`
+										? `${formatAmount(selected.monthly_price, selected.currency)} will be taken from your wallet every 30 days, on the day the plan ends. We email you a week and a day before. You can turn this off at any time.`
 										: "Your plan stops after 30 days, and scores are then charged one by one."}
 								</p>
 							</div>
