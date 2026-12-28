@@ -1,5 +1,8 @@
 import { getV2ErrorMessage } from "@verifyafrica/api-client/http/shared";
-import type { TmAdminSubscriptionData } from "@verifyafrica/api-client/http/v2/transaction-monitoring/transaction-monitoring.types";
+import type {
+	TmAdminSubscriptionData,
+	TmPlan,
+} from "@verifyafrica/api-client/http/v2/transaction-monitoring/transaction-monitoring.types";
 import {
 	AlertDialog,
 	AlertDialogAction,
@@ -51,6 +54,15 @@ function formatDate(iso: string) {
 		month: "short",
 		year: "numeric",
 	});
+}
+
+function formatAmount(amount: string, currency: string) {
+	return new Intl.NumberFormat("en-US", {
+		style: "currency",
+		currency,
+		minimumFractionDigits: 2,
+		maximumFractionDigits: 4,
+	}).format(Number(amount));
 }
 
 /** YYYY-MM-DD in local time, `days` from today. */
@@ -200,6 +212,47 @@ export function TenantTmPlanCard({
 	);
 }
 
+/** What the client pays on the chosen plan, following the agreed price and end date as they change. */
+function PlanCostSummary({
+	plan,
+	agreedPrice,
+	endDate,
+}: {
+	plan: TmPlan;
+	agreedPrice: string;
+	endDate: string;
+}) {
+	const until = endDate
+		? `until ${formatDate(`${endDate}T23:59:59`)}`
+		: "until the end date";
+	const needsPrice = !agreedPrice && Number(plan.monthly_price) === 0;
+
+	return (
+		<div
+			aria-live="polite"
+			className="flex flex-col gap-1 rounded-lg border bg-muted/50 p-3 text-sm"
+		>
+			<p className="font-medium">
+				{needsPrice
+					? "No set fee. Enter the agreed price below."
+					: `Client pays ${formatAmount(agreedPrice || plan.monthly_price, plan.currency)} ${until}`}
+			</p>
+			<p className="text-muted-foreground">
+				{plan.monthly_allowance === null
+					? `Includes unlimited scored transactions ${until}.`
+					: `Includes ${plan.monthly_allowance.toLocaleString("en-US")} scored transactions in total ${until}. The count does not restart each month.`}
+			</p>
+			{plan.monthly_allowance !== null && (
+				<p className="text-muted-foreground">
+					{Number(plan.overage_price) > 0
+						? `Each extra score costs ${formatAmount(plan.overage_price, plan.currency)}, taken from their wallet.`
+						: "Extra scores are free."}
+				</p>
+			)}
+		</div>
+	);
+}
+
 function AssignPlanDialog({
 	tenantId,
 	tenantName,
@@ -218,6 +271,7 @@ function AssignPlanDialog({
 	const [endDate, setEndDate] = useState(() => dateInput(30));
 	const [price, setPrice] = useState("");
 	const mutation = useAssignTmPlanV2Mutation(tenantId);
+	const selectedPlan = data.plans.find((plan) => plan.plan_id === planId);
 
 	function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
 		event.preventDefault();
@@ -270,6 +324,13 @@ function AssignPlanDialog({
 								))}
 							</SelectContent>
 						</Select>
+						{selectedPlan && (
+							<PlanCostSummary
+								plan={selectedPlan}
+								agreedPrice={price.trim()}
+								endDate={endDate}
+							/>
+						)}
 					</div>
 					<div className="flex flex-col gap-2">
 						<Label htmlFor="tm-assign-end">Ends on</Label>
