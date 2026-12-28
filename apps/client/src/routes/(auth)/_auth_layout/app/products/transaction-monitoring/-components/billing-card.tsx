@@ -15,6 +15,7 @@ import {
 	AlertDialogHeader,
 	AlertDialogTitle,
 } from "@verifyafrica/ui/components/ui/alert-dialog";
+import { Badge } from "@verifyafrica/ui/components/ui/badge";
 import { Button } from "@verifyafrica/ui/components/ui/button";
 import {
 	Card,
@@ -25,6 +26,7 @@ import {
 } from "@verifyafrica/ui/components/ui/card";
 import { Progress } from "@verifyafrica/ui/components/ui/progress";
 import { Skeleton } from "@verifyafrica/ui/components/ui/skeleton";
+import { cn } from "@verifyafrica/ui/lib/utils";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -242,6 +244,8 @@ function ChoosePlan({
 	walletCurrency: string | null;
 }) {
 	const [selected, setSelected] = useState<TmPlan | null>(null);
+	// Separate from `selected`, so the dialog keeps its text while it closes.
+	const [confirming, setConfirming] = useState(false);
 	const chooseMutation = useChooseTmPlanV2Mutation(tenantId);
 
 	function confirmChoice() {
@@ -250,11 +254,11 @@ function ChoosePlan({
 		chooseMutation.mutate(chosen.plan_id, {
 			onSuccess: () => {
 				toast.success(`You are now on the ${chosen.name} plan`);
-				setSelected(null);
+				setConfirming(false);
 			},
 			onError: (error) => {
 				toast.error(getV2ErrorMessage(error, "Could not start this plan."));
-				setSelected(null);
+				setConfirming(false);
 			},
 		});
 	}
@@ -264,6 +268,7 @@ function ChoosePlan({
 			<div className="flex flex-col gap-1">
 				<h3 className="text-sm font-semibold">Plans</h3>
 				<p className="text-sm text-muted-foreground">
+					{current && "Renew your current plan or switch to another. "}
 					The monthly fee is taken from your wallet (
 					{formatAmount(walletBalance, walletCurrency)} available) and covers 30
 					days.
@@ -275,9 +280,16 @@ function ChoosePlan({
 					return (
 						<li
 							key={plan.plan_id}
-							className="flex flex-col gap-2 rounded-lg border p-3"
+							aria-current={isCurrent ? "true" : undefined}
+							className={cn(
+								"flex flex-col gap-2 rounded-lg border p-3",
+								isCurrent && "border-secondary bg-secondary/5",
+							)}
 						>
-							<span className="text-sm font-medium">{plan.name}</span>
+							<div className="flex min-h-5 items-center justify-between gap-2">
+								<span className="text-sm font-medium">{plan.name}</span>
+								{isCurrent && <Badge variant="secondary">Current plan</Badge>}
+							</div>
 							{plan.is_self_serve ? (
 								<span className="text-xl font-semibold tabular-nums">
 									{formatAmount(plan.monthly_price, plan.currency)}
@@ -298,13 +310,21 @@ function ChoosePlan({
 							{plan.is_self_serve ? (
 								<Button
 									size="sm"
-									variant={isCurrent ? "outline" : "default"}
-									onClick={() => setSelected(plan)}
+									className="mt-auto"
+									variant={isCurrent || !current ? "default" : "outline"}
+									onClick={() => {
+										setSelected(plan);
+										setConfirming(true);
+									}}
 								>
-									{isCurrent ? "Renew" : "Choose plan"}
+									{isCurrent
+										? "Renew plan"
+										: current
+											? "Switch plan"
+											: "Choose plan"}
 								</Button>
 							) : (
-								<Button size="sm" variant="outline" asChild>
+								<Button size="sm" variant="outline" className="mt-auto" asChild>
 									<a href={CONTACT_SALES_HREF}>Contact sales</a>
 								</Button>
 							)}
@@ -314,16 +334,20 @@ function ChoosePlan({
 			</ul>
 
 			<AlertDialog
-				open={selected !== null}
+				open={confirming}
 				onOpenChange={(open) => {
-					if (!open && !chooseMutation.isPending) setSelected(null);
+					if (!open && !chooseMutation.isPending) setConfirming(false);
 				}}
 			>
 				<AlertDialogContent>
 					<AlertDialogHeader>
 						<AlertDialogTitle>
-							{current?.plan_id === selected?.plan_id ? "Renew" : "Start"} the{" "}
-							{selected?.name} plan?
+							{!current
+								? "Start"
+								: current.plan_id === selected?.plan_id
+									? "Renew"
+									: "Switch to"}{" "}
+							the {selected?.name} plan?
 						</AlertDialogTitle>
 						<AlertDialogDescription>
 							{selected
