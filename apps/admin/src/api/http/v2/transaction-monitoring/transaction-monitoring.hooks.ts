@@ -68,3 +68,17 @@ export const useRemoveTmPlanV2Mutation = (tenantId: string) => {
 		},
 	});
 };
+
+export const useSetTmAutoRenewV2Mutation = (tenantId: string) => {
+	const queryClient = useQueryClient();
+	return useMutation({
+		mutationFn: (autoRenew: boolean) =>
+			TRANSACTION_MONITORING_ADMIN_V2_API.SET_AUTO_RENEW(tenantId, autoRenew),
+		onSuccess: (data) => {
+			queryClient.setQueryData(
+				TM_ADMIN_V2_QUERY_KEYS.subscription(tenantId),
+				data,
+			);
+		},
+	});
+};

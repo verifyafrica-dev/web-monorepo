@@ -361,6 +361,7 @@ export interface TmCurrentPlan {
 	period_end: string;
 	/** Agreed with VerifyAfrica staff: the client cannot replace it while it runs. */
 	assigned_by_staff: boolean;
+	auto_renew: boolean;
 }
 
 /** A tenant's assigned plan as staff see it, current or ended. */
@@ -378,6 +379,9 @@ export interface TmAdminSubscription {
 	period_end: string;
 	is_current: boolean;
 	assigned_by_staff: boolean;
+	auto_renew: boolean;
+	/** How many days each renewal lasts. */
+	term_days: number;
 }
 
 /** One change to a tenant's plan, with its terms and usage at that moment. */
@@ -414,6 +418,7 @@ export interface TmAssignPlanPayload {
 	/** Terms for this client only. Left out: the plan's own. */
 	monthly_allowance?: number;
 	overage_price?: string;
+	auto_renew: boolean;
 }
 
 export interface TmBillingSummary {
