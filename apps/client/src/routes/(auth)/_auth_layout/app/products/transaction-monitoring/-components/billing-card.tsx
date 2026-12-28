@@ -25,7 +25,7 @@ import {
 } from "@verifyafrica/ui/components/ui/card";
 import { Progress } from "@verifyafrica/ui/components/ui/progress";
 import { Skeleton } from "@verifyafrica/ui/components/ui/skeleton";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
 	useChooseTmPlanV2Mutation,
@@ -92,12 +92,21 @@ function BillingBody({
 	tenantId: string;
 }) {
 	const plan = billing.plan;
+	const cardRef = useRef<HTMLDivElement>(null);
+
+	// Plan emails link to #billing, which only exists once this card has loaded.
+	useEffect(() => {
+		if (window.location.hash === "#billing") {
+			cardRef.current?.scrollIntoView({ block: "start" });
+		}
+	}, []);
+
 	const perScore = billing.price
 		? formatAmount(billing.price.amount, billing.price.currency)
 		: null;
 
 	return (
-		<Card>
+		<Card ref={cardRef} id="billing" className="scroll-mt-20">
 			<CardHeader>
 				<CardTitle>Billing</CardTitle>
 				<CardDescription>
