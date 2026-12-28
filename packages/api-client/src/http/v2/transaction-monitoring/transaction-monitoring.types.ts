@@ -359,6 +359,30 @@ export interface TmCurrentPlan {
 	period_end: string;
 }
 
+/** A tenant's assigned plan as staff see it, current or ended. */
+export interface TmAdminSubscription {
+	plan_id: string;
+	name: string;
+	monthly_allowance: number | null;
+	used: number;
+	price_paid: string;
+	currency: string;
+	period_start: string;
+	period_end: string;
+	is_current: boolean;
+}
+
+export interface TmAdminSubscriptionData {
+	subscription: TmAdminSubscription | null;
+	plans: TmPlan[];
+}
+
+export interface TmAssignPlanPayload {
+	plan_id: string;
+	period_end: string;
+	price_paid?: string;
+}
+
 export interface TmBillingSummary {
 	/** False when charging is switched off for the whole environment. */
 	billing_enabled: boolean;

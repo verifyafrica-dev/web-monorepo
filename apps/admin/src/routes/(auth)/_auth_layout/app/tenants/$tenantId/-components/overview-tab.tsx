@@ -24,6 +24,7 @@ import {
 	getTenantKycLabel,
 } from "../-data";
 import { TenantDetailStatCard } from "./tenant-detail-stat-card";
+import { TenantTmPlanCard } from "./tenant-tm-plan-card";
 
 export function OverviewTab({
 	tenant,
@@ -168,6 +169,8 @@ export function OverviewTab({
 					</CardContent>
 				</Card>
 			</div>
+
+			<TenantTmPlanCard tenantId={tenant.id} tenantName={tenant.name} />
 		</div>
 	);
 }

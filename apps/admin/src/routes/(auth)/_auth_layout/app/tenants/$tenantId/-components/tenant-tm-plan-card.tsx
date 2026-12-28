@@ -1,0 +1,316 @@
+import { getV2ErrorMessage } from "@verifyafrica/api-client/http/shared";
+import type { TmAdminSubscriptionData } from "@verifyafrica/api-client/http/v2/transaction-monitoring/transaction-monitoring.types";
+import {
+	AlertDialog,
+	AlertDialogAction,
+	AlertDialogCancel,
+	AlertDialogContent,
+	AlertDialogDescription,
+	AlertDialogFooter,
+	AlertDialogHeader,
+	AlertDialogTitle,
+} from "@verifyafrica/ui/components/ui/alert-dialog";
+import { Badge } from "@verifyafrica/ui/components/ui/badge";
+import { Button } from "@verifyafrica/ui/components/ui/button";
+import {
+	Card,
+	CardContent,
+	CardDescription,
+	CardHeader,
+	CardTitle,
+} from "@verifyafrica/ui/components/ui/card";
+import {
+	Dialog,
+	DialogContent,
+	DialogDescription,
+	DialogFooter,
+	DialogHeader,
+	DialogTitle,
+} from "@verifyafrica/ui/components/ui/dialog";
+import { Input } from "@verifyafrica/ui/components/ui/input";
+import { Label } from "@verifyafrica/ui/components/ui/label";
+import {
+	Select,
+	SelectContent,
+	SelectItem,
+	SelectTrigger,
+	SelectValue,
+} from "@verifyafrica/ui/components/ui/select";
+import { Skeleton } from "@verifyafrica/ui/components/ui/skeleton";
+import { useState } from "react";
+import { toast } from "sonner";
+import {
+	useAssignTmPlanV2Mutation,
+	useRemoveTmPlanV2Mutation,
+	useTmAdminSubscriptionV2Query,
+} from "#/api/http/v2/transaction-monitoring/transaction-monitoring.hooks";
+
+function formatDate(iso: string) {
+	return new Date(iso).toLocaleDateString("en-GB", {
+		day: "numeric",
+		month: "short",
+		year: "numeric",
+	});
+}
+
+/** YYYY-MM-DD in local time, `days` from today. */
+function dateInput(days: number) {
+	const date = new Date();
+	date.setDate(date.getDate() + days);
+	const month = String(date.getMonth() + 1).padStart(2, "0");
+	const day = String(date.getDate()).padStart(2, "0");
+	return `${date.getFullYear()}-${month}-${day}`;
+}
+
+/** The client's transaction monitoring plan, and the way staff assign one (for example Custom). */
+export function TenantTmPlanCard({
+	tenantId,
+	tenantName,
+}: {
+	tenantId: string;
+	tenantName: string;
+}) {
+	const query = useTmAdminSubscriptionV2Query(tenantId);
+	const [isOpen, setIsOpen] = useState(false);
+	const [isRemoving, setIsRemoving] = useState(false);
+	const removeMutation = useRemoveTmPlanV2Mutation(tenantId);
+	const subscription = query.data?.subscription;
+
+	function removePlan() {
+		removeMutation.mutate(undefined, {
+			onSuccess: () => {
+				toast.success(`Plan removed from ${tenantName}`);
+				setIsRemoving(false);
+			},
+			onError: (error) => {
+				toast.error(getV2ErrorMessage(error, "Could not remove the plan."));
+				setIsRemoving(false);
+			},
+		});
+	}
+
+	return (
+		<Card>
+			<CardHeader className="flex flex-row items-center justify-between gap-4">
+				<div className="space-y-1">
+					<CardTitle className="font-semibold">
+						Transaction Monitoring plan
+					</CardTitle>
+					<CardDescription>
+						Clients choose Standard, Business or Enterprise themselves. Assign a
+						Custom plan here.
+					</CardDescription>
+				</div>
+				<div className="flex gap-2">
+					{subscription && (
+						<Button
+							size="sm"
+							variant="outline"
+							onClick={() => setIsRemoving(true)}
+						>
+							Remove plan
+						</Button>
+					)}
+					<Button
+						size="sm"
+						disabled={!query.data}
+						onClick={() => setIsOpen(true)}
+					>
+						Assign plan
+					</Button>
+				</div>
+			</CardHeader>
+			<CardContent>
+				{query.isPending ? (
+					<Skeleton className="h-10 w-full" />
+				) : query.isError ? (
+					<p className="text-sm text-muted-foreground">
+						{getV2ErrorMessage(query.error, "Could not load the plan.")}
+					</p>
+				) : subscription ? (
+					<div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+						<span className="font-semibold">{subscription.name}</span>
+						<Badge variant={subscription.is_current ? "default" : "secondary"}>
+							{subscription.is_current ? "Active" : "Ended"}
+						</Badge>
+						<span className="text-muted-foreground tabular-nums">
+							{subscription.used.toLocaleString("en-US")}
+							{subscription.monthly_allowance === null
+								? " scored (unlimited)"
+								: ` of ${subscription.monthly_allowance.toLocaleString("en-US")} scored`}
+						</span>
+						<span className="text-muted-foreground">
+							{formatDate(subscription.period_start)} to{" "}
+							{formatDate(subscription.period_end)}
+						</span>
+						<span className="text-muted-foreground tabular-nums">
+							{subscription.price_paid} {subscription.currency}
+						</span>
+					</div>
+				) : (
+					<p className="text-sm text-muted-foreground">
+						No plan. Scores are charged one by one from the wallet.
+					</p>
+				)}
+			</CardContent>
+
+			<AlertDialog
+				open={isRemoving}
+				onOpenChange={(open) => {
+					if (!open && !removeMutation.isPending) setIsRemoving(false);
+				}}
+			>
+				<AlertDialogContent>
+					<AlertDialogHeader>
+						<AlertDialogTitle>
+							Remove the {subscription?.name} plan from {tenantName}?
+						</AlertDialogTitle>
+						<AlertDialogDescription>
+							Their scores will be charged one by one from their wallet straight
+							away. Nothing already paid is refunded.
+						</AlertDialogDescription>
+					</AlertDialogHeader>
+					<AlertDialogFooter>
+						<AlertDialogCancel disabled={removeMutation.isPending}>
+							Cancel
+						</AlertDialogCancel>
+						<AlertDialogAction
+							disabled={removeMutation.isPending}
+							onClick={(event) => {
+								// Keep the dialog open until the request finishes.
+								event.preventDefault();
+								removePlan();
+							}}
+						>
+							{removeMutation.isPending ? "Removing…" : "Remove plan"}
+						</AlertDialogAction>
+					</AlertDialogFooter>
+				</AlertDialogContent>
+			</AlertDialog>
+
+			{isOpen && query.data && (
+				<AssignPlanDialog
+					tenantId={tenantId}
+					tenantName={tenantName}
+					data={query.data}
+					onClose={() => setIsOpen(false)}
+				/>
+			)}
+		</Card>
+	);
+}
+
+function AssignPlanDialog({
+	tenantId,
+	tenantName,
+	data,
+	onClose,
+}: {
+	tenantId: string;
+	tenantName: string;
+	data: TmAdminSubscriptionData;
+	onClose: () => void;
+}) {
+	const custom = data.plans.find((plan) => !plan.is_self_serve);
+	const [planId, setPlanId] = useState(
+		custom?.plan_id ?? data.plans[0]?.plan_id ?? "",
+	);
+	const [endDate, setEndDate] = useState(() => dateInput(30));
+	const [price, setPrice] = useState("");
+	const mutation = useAssignTmPlanV2Mutation(tenantId);
+
+	function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
+		event.preventDefault();
+		mutation.mutate(
+			{
+				plan_id: planId,
+				// The plan runs to the end of the chosen day.
+				period_end: new Date(`${endDate}T23:59:59`).toISOString(),
+				...(price.trim() ? { price_paid: price.trim() } : {}),
+			},
+			{
+				onSuccess: () => {
+					toast.success(`Plan assigned to ${tenantName}`);
+					onClose();
+				},
+				onError: (error) =>
+					toast.error(getV2ErrorMessage(error, "Could not assign the plan.")),
+			},
+		);
+	}
+
+	return (
+		<Dialog
+			open
+			onOpenChange={(open) => {
+				if (!open && !mutation.isPending) onClose();
+			}}
+		>
+			<DialogContent>
+				<form onSubmit={handleSubmit} className="flex flex-col gap-4">
+					<DialogHeader>
+						<DialogTitle>Assign a plan to {tenantName}</DialogTitle>
+						<DialogDescription>
+							The plan starts now and replaces any current one, and the count of
+							scores starts again. No money is taken from the wallet, so invoice
+							the client separately.
+						</DialogDescription>
+					</DialogHeader>
+					<div className="flex flex-col gap-2">
+						<Label htmlFor="tm-assign-plan">Plan</Label>
+						<Select value={planId} onValueChange={setPlanId}>
+							<SelectTrigger id="tm-assign-plan" className="w-full">
+								<SelectValue />
+							</SelectTrigger>
+							<SelectContent>
+								{data.plans.map((plan) => (
+									<SelectItem key={plan.plan_id} value={plan.plan_id}>
+										{plan.name}
+									</SelectItem>
+								))}
+							</SelectContent>
+						</Select>
+					</div>
+					<div className="flex flex-col gap-2">
+						<Label htmlFor="tm-assign-end">Ends on</Label>
+						<Input
+							id="tm-assign-end"
+							type="date"
+							required
+							min={dateInput(1)}
+							value={endDate}
+							onChange={(event) => setEndDate(event.target.value)}
+						/>
+					</div>
+					<div className="flex flex-col gap-2">
+						<Label htmlFor="tm-assign-price">
+							Agreed price (USD, optional)
+						</Label>
+						<Input
+							id="tm-assign-price"
+							type="number"
+							min="0"
+							step="0.01"
+							value={price}
+							placeholder="Leave empty to use the plan's monthly fee"
+							onChange={(event) => setPrice(event.target.value)}
+						/>
+					</div>
+					<DialogFooter>
+						<Button
+							type="button"
+							variant="outline"
+							disabled={mutation.isPending}
+							onClick={onClose}
+						>
+							Cancel
+						</Button>
+						<Button type="submit" disabled={mutation.isPending || !planId}>
+							{mutation.isPending ? "Assigning…" : "Assign plan"}
+						</Button>
+					</DialogFooter>
+				</form>
+			</DialogContent>
+		</Dialog>
+	);
+}
