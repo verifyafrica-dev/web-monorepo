@@ -41,13 +41,11 @@ import {
 	SelectValue,
 } from "@verifyafrica/ui/components/ui/select";
 import { Skeleton } from "@verifyafrica/ui/components/ui/skeleton";
-import { Switch } from "@verifyafrica/ui/components/ui/switch";
 import { useState } from "react";
 import { toast } from "sonner";
 import {
 	useAssignTmPlanV2Mutation,
 	useRemoveTmPlanV2Mutation,
-	useSetTmAutoRenewV2Mutation,
 	useTmAdminSubscriptionV2Query,
 } from "#/api/http/v2/transaction-monitoring/transaction-monitoring.hooks";
 
@@ -89,17 +87,7 @@ export function TenantTmPlanCard({
 	const [isOpen, setIsOpen] = useState(false);
 	const [isRemoving, setIsRemoving] = useState(false);
 	const removeMutation = useRemoveTmPlanV2Mutation(tenantId);
-	const renewMutation = useSetTmAutoRenewV2Mutation(tenantId);
 	const subscription = query.data?.subscription;
-
-	function setAutoRenew(autoRenew: boolean) {
-		renewMutation.mutate(autoRenew, {
-			onSuccess: () =>
-				toast.success(`Automatic renewal turned ${autoRenew ? "on" : "off"}`),
-			onError: (error) =>
-				toast.error(getV2ErrorMessage(error, "Could not change renewal.")),
-		});
-	}
 
 	function removePlan() {
 		removeMutation.mutate(undefined, {
@@ -177,22 +165,6 @@ export function TenantTmPlanCard({
 					<p className="text-sm text-muted-foreground">
 						No plan. Scores are charged one by one from the wallet.
 					</p>
-				)}
-				{subscription?.is_current && (
-					<div className="mt-3 flex items-center gap-2 text-sm">
-						<Switch
-							id="tm-plan-auto-renew"
-							checked={subscription.auto_renew}
-							disabled={renewMutation.isPending}
-							onCheckedChange={setAutoRenew}
-						/>
-						<Label htmlFor="tm-plan-auto-renew">Renew automatically</Label>
-						<span className="text-muted-foreground">
-							{subscription.auto_renew
-								? `Another ${subscription.term_days} days from ${formatDate(subscription.period_end)}, ${subscription.assigned_by_staff ? "invoiced separately" : "paid from their wallet"}`
-								: `Ends on ${formatDate(subscription.period_end)}`}
-						</span>
-					</div>
 				)}
 				{query.data && !query.data.fallback_price && (
 					<p
@@ -341,7 +313,6 @@ function AssignPlanDialog({
 	const [endDate, setEndDate] = useState(() => dateInput(30));
 	const [price, setPrice] = useState("");
 	const [limit, setLimit] = useState("");
-	const [autoRenew, setAutoRenew] = useState(true);
 	const [extraPrice, setExtraPrice] = useState("");
 	const mutation = useAssignTmPlanV2Mutation(tenantId);
 	const selectedPlan = data.plans.find((plan) => plan.plan_id === planId);
@@ -361,7 +332,6 @@ function AssignPlanDialog({
 				...(price.trim() ? { price_paid: price.trim() } : {}),
 				monthly_allowance: ownLimit,
 				overage_price: ownExtraPrice,
-				auto_renew: autoRenew,
 			},
 			{
 				onSuccess: () => {
@@ -469,22 +439,6 @@ function AssignPlanDialog({
 							</div>
 						</div>
 					)}
-					<div className="flex items-start gap-3 rounded-lg border p-3">
-						<Switch
-							id="tm-assign-renew"
-							className="mt-0.5"
-							checked={autoRenew}
-							onCheckedChange={setAutoRenew}
-						/>
-						<div className="flex flex-col gap-1">
-							<Label htmlFor="tm-assign-renew">Renew automatically</Label>
-							<p className="text-sm text-muted-foreground">
-								{autoRenew
-									? "When it ends, the plan starts again for the same number of days on the same terms. Invoice the client each time."
-									: "The plan stops on the end date, and scores are then charged one by one."}
-							</p>
-						</div>
-					</div>
 					<DialogFooter>
 						<Button
 							type="button"

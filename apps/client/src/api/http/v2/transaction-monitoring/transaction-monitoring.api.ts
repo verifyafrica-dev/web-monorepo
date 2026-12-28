@@ -176,24 +176,11 @@ export const TRANSACTION_MONITORING_V2_API = {
 	CHOOSE_PLAN: async (
 		tenantId: string,
 		planId: string,
-		autoRenew: boolean,
 	): Promise<TmBillingSummary> =>
 		await $http
 			.post(
 				TM_V2_ENDPOINTS.billingSubscription,
-				{ plan_id: planId, auto_renew: autoRenew },
-				withTenantHeader(tenantId),
-			)
-			.then((res) => unwrapV2Data<TmBillingSummary>(res)),
-
-	SET_AUTO_RENEW: async (
-		tenantId: string,
-		autoRenew: boolean,
-	): Promise<TmBillingSummary> =>
-		await $http
-			.patch(
-				TM_V2_ENDPOINTS.billingSubscription,
-				{ auto_renew: autoRenew },
+				{ plan_id: planId },
 				withTenantHeader(tenantId),
 			)
 			.then((res) => unwrapV2Data<TmBillingSummary>(res)),

@@ -39,16 +39,6 @@ export const TRANSACTION_MONITORING_ADMIN_V2_API = {
 			.put(TM_ADMIN_ENDPOINTS.subscription(tenantId), data)
 			.then((res) => unwrapV2Data<TmAdminSubscriptionData>(res)),
 
-	SET_AUTO_RENEW: async (
-		tenantId: string,
-		autoRenew: boolean,
-	): Promise<TmAdminSubscriptionData> =>
-		await $http
-			.patch(TM_ADMIN_ENDPOINTS.subscription(tenantId), {
-				auto_renew: autoRenew,
-			})
-			.then((res) => unwrapV2Data<TmAdminSubscriptionData>(res)),
-
 	TEMPLATES: async (
 		params?: TmAdminTemplateListQuery,
 	): Promise<TmTemplateListData> =>

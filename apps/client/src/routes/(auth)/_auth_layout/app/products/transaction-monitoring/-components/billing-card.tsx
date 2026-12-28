@@ -23,15 +23,12 @@ import {
 	CardHeader,
 	CardTitle,
 } from "@verifyafrica/ui/components/ui/card";
-import { Label } from "@verifyafrica/ui/components/ui/label";
 import { Progress } from "@verifyafrica/ui/components/ui/progress";
 import { Skeleton } from "@verifyafrica/ui/components/ui/skeleton";
-import { Switch } from "@verifyafrica/ui/components/ui/switch";
 import { useState } from "react";
 import { toast } from "sonner";
 import {
 	useChooseTmPlanV2Mutation,
-	useSetTmAutoRenewV2Mutation,
 	useTmBillingV2Query,
 } from "#/api/http/v2/transaction-monitoring/transaction-monitoring.hooks";
 
@@ -138,7 +135,7 @@ function BillingBody({
 				</dl>
 
 				{plan ? (
-					<PlanUsage plan={plan} plans={billing.plans} tenantId={tenantId} />
+					<PlanUsage plan={plan} />
 				) : (
 					<p className="text-sm text-muted-foreground">
 						{perScore
@@ -184,31 +181,8 @@ function BillingBody({
 	);
 }
 
-function PlanUsage({
-	plan,
-	plans,
-	tenantId,
-}: {
-	plan: TmCurrentPlan;
-	plans: TmPlan[];
-	tenantId: string;
-}) {
+function PlanUsage({ plan }: { plan: TmCurrentPlan }) {
 	const allowance = plan.monthly_allowance;
-	const renewMutation = useSetTmAutoRenewV2Mutation(tenantId);
-	// A renewal costs what the plan costs then, which can differ from what was paid last time.
-	const renewalPrice =
-		plans.find((offer) => offer.plan_id === plan.plan_id)?.monthly_price ??
-		plan.monthly_price;
-
-	function setAutoRenew(autoRenew: boolean) {
-		renewMutation.mutate(autoRenew, {
-			onSuccess: () =>
-				toast.success(`Automatic renewal turned ${autoRenew ? "on" : "off"}`),
-			onError: (error) =>
-				toast.error(getV2ErrorMessage(error, "Could not change renewal.")),
-		});
-	}
-
 	return (
 		<div className="flex flex-col gap-1.5">
 			<div className="flex items-baseline justify-between gap-3 text-sm">
@@ -220,8 +194,7 @@ function PlanUsage({
 				<span className="text-xs text-muted-foreground">
 					{plan.usage_resets_at < plan.period_end &&
 						`Count restarts ${formatDate(plan.usage_resets_at)}. `}
-					Plan {plan.auto_renew ? "renews" : "ends"}{" "}
-					{formatDate(plan.period_end)}
+					Plan ends {formatDate(plan.period_end)}
 				</span>
 			</div>
 			{allowance !== null && (
@@ -235,22 +208,6 @@ function PlanUsage({
 					{formatAmount(plan.overage_price, plan.currency)} each from your
 					wallet.
 				</p>
-			)}
-			{!plan.assigned_by_staff && (
-				<div className="mt-2 flex items-center gap-2 text-sm">
-					<Switch
-						id="tm-auto-renew"
-						checked={plan.auto_renew}
-						disabled={renewMutation.isPending}
-						onCheckedChange={setAutoRenew}
-					/>
-					<Label htmlFor="tm-auto-renew">Renew automatically</Label>
-					<span className="text-muted-foreground">
-						{plan.auto_renew
-							? `${formatAmount(renewalPrice, plan.currency)} from your wallet every 30 days`
-							: "Your plan stops when it ends"}
-					</span>
-				</div>
 			)}
 		</div>
 	);
@@ -276,25 +233,21 @@ function ChoosePlan({
 	walletCurrency: string | null;
 }) {
 	const [selected, setSelected] = useState<TmPlan | null>(null);
-	const [autoRenew, setAutoRenew] = useState(true);
 	const chooseMutation = useChooseTmPlanV2Mutation(tenantId);
 
 	function confirmChoice() {
 		if (!selected) return;
 		const chosen = selected;
-		chooseMutation.mutate(
-			{ planId: chosen.plan_id, autoRenew },
-			{
-				onSuccess: () => {
-					toast.success(`You are now on the ${chosen.name} plan`);
-					setSelected(null);
-				},
-				onError: (error) => {
-					toast.error(getV2ErrorMessage(error, "Could not start this plan."));
-					setSelected(null);
-				},
+		chooseMutation.mutate(chosen.plan_id, {
+			onSuccess: () => {
+				toast.success(`You are now on the ${chosen.name} plan`);
+				setSelected(null);
 			},
-		);
+			onError: (error) => {
+				toast.error(getV2ErrorMessage(error, "Could not start this plan."));
+				setSelected(null);
+			},
+		});
 	}
 
 	return (
@@ -337,12 +290,9 @@ function ChoosePlan({
 								<Button
 									size="sm"
 									variant={isCurrent ? "outline" : "default"}
-									onClick={() => {
-										setAutoRenew(true);
-										setSelected(plan);
-									}}
+									onClick={() => setSelected(plan)}
 								>
-									{isCurrent ? "Renew now" : "Choose plan"}
+									{isCurrent ? "Renew" : "Choose plan"}
 								</Button>
 							) : (
 								<Button size="sm" variant="outline" asChild>
@@ -376,25 +326,6 @@ function ChoosePlan({
 								: null}
 						</AlertDialogDescription>
 					</AlertDialogHeader>
-					{selected && (
-						<div className="flex items-start gap-3 rounded-lg border p-3">
-							<Switch
-								id="tm-choose-renew"
-								className="mt-0.5"
-								checked={autoRenew}
-								disabled={chooseMutation.isPending}
-								onCheckedChange={setAutoRenew}
-							/>
-							<div className="flex flex-col gap-1">
-								<Label htmlFor="tm-choose-renew">Renew automatically</Label>
-								<p className="text-sm text-muted-foreground">
-									{autoRenew
-										? `${formatAmount(selected.monthly_price, selected.currency)} will be taken from your wallet every 30 days, on the day the plan ends. We email you a week and a day before. You can turn this off at any time.`
-										: "Your plan stops after 30 days, and scores are then charged one by one."}
-								</p>
-							</div>
-						</div>
-					)}
 					<AlertDialogFooter>
 						<AlertDialogCancel disabled={chooseMutation.isPending}>
 							Cancel

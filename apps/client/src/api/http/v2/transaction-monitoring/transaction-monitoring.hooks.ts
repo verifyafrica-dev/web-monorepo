@@ -394,26 +394,11 @@ export const useTmBillingV2Query = (
 export const useChooseTmPlanV2Mutation = (tenantId: string) => {
 	const invalidate = useInvalidateTm();
 	return useMutation({
-		mutationFn: ({
-			planId,
-			autoRenew,
-		}: {
-			planId: string;
-			autoRenew: boolean;
-		}) =>
-			TRANSACTION_MONITORING_V2_API.CHOOSE_PLAN(tenantId, planId, autoRenew),
+		mutationFn: (planId: string) =>
+			TRANSACTION_MONITORING_V2_API.CHOOSE_PLAN(tenantId, planId),
 		onSuccess: () => {
 			void invalidate("billing");
 		},
-	});
-};
-
-export const useSetTmAutoRenewV2Mutation = (tenantId: string) => {
-	const invalidate = useInvalidateTm();
-	return useMutation({
-		mutationFn: (autoRenew: boolean) =>
-			TRANSACTION_MONITORING_V2_API.SET_AUTO_RENEW(tenantId, autoRenew),
-		onSuccess: () => invalidate("billing"),
 	});
 };
 
