@@ -138,10 +138,9 @@ function BillingBody({
 					<PlanUsage plan={plan} />
 				) : (
 					<p className="text-sm text-muted-foreground">
-						You are not on a plan, so each scored transaction is charged to your
-						wallet
-						{perScore ? ` at ${perScore}` : ""}. Choose a plan below to include
-						a monthly number of scores.
+						{perScore
+							? `You are not on a plan, so each scored transaction is charged to your wallet at ${perScore}. Choose a plan below to include a monthly number of scores.`
+							: "You are not on a plan, and no price per score is set up, so transactions cannot be scored. Choose a plan below or contact us."}
 					</p>
 				)}
 

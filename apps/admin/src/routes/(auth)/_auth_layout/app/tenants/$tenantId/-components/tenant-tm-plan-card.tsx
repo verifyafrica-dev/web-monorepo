@@ -166,6 +166,15 @@ export function TenantTmPlanCard({
 						No plan. Scores are charged one by one from the wallet.
 					</p>
 				)}
+				{query.data && !query.data.fallback_price && (
+					<p
+						role="alert"
+						className="mt-3 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive"
+					>
+						No per-score price is set up for this client, so scoring stops when
+						they are not on a plan.
+					</p>
+				)}
 				{query.data && query.data.history.length > 0 && (
 					<PlanHistory entries={query.data.history} />
 				)}

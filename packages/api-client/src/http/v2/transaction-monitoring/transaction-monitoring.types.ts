@@ -403,6 +403,8 @@ export interface TmAdminSubscriptionData {
 	plans: TmPlan[];
 	/** The latest 20 changes, newest first. */
 	history: TmPlanHistoryEntry[];
+	/** Per-score price without a plan; null means scoring stops when the plan ends. */
+	fallback_price: { amount: string; currency: string; source: string } | null;
 }
 
 export interface TmAssignPlanPayload {
