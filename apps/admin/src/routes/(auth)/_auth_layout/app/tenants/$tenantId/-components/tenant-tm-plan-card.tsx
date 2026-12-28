@@ -2,6 +2,7 @@ import { getV2ErrorMessage } from "@verifyafrica/api-client/http/shared";
 import type {
 	TmAdminSubscriptionData,
 	TmPlan,
+	TmPlanHistoryEntry,
 } from "@verifyafrica/api-client/http/v2/transaction-monitoring/transaction-monitoring.types";
 import {
 	AlertDialog,
@@ -165,6 +166,9 @@ export function TenantTmPlanCard({
 						No plan. Scores are charged one by one from the wallet.
 					</p>
 				)}
+				{query.data && query.data.history.length > 0 && (
+					<PlanHistory entries={query.data.history} />
+				)}
 			</CardContent>
 
 			<AlertDialog
@@ -210,6 +214,30 @@ export function TenantTmPlanCard({
 				/>
 			)}
 		</Card>
+	);
+}
+
+/** What changed, when and by whom, for settling invoice questions. */
+function PlanHistory({ entries }: { entries: TmPlanHistoryEntry[] }) {
+	return (
+		<details className="mt-4 border-t pt-3 text-sm">
+			<summary className="cursor-pointer font-medium">Plan history</summary>
+			<ul className="mt-2 flex flex-col divide-y">
+				{entries.map((entry) => (
+					<li key={entry.id} className="flex flex-col gap-0.5 py-2">
+						<span>
+							{entry.label}: {entry.plan_name}
+						</span>
+						<span className="text-xs text-muted-foreground tabular-nums">
+							{formatDate(entry.created_at)} by {entry.by || "the system"} ·{" "}
+							{formatAmount(entry.monthly_price, entry.currency)} a month ·{" "}
+							{entry.used.toLocaleString("en-US")} scored ·{" "}
+							{formatDate(entry.period_start)} to {formatDate(entry.period_end)}
+						</span>
+					</li>
+				))}
+			</ul>
+		</details>
 	);
 }
 

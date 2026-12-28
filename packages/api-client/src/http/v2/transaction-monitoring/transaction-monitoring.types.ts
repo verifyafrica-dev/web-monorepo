@@ -380,9 +380,29 @@ export interface TmAdminSubscription {
 	assigned_by_staff: boolean;
 }
 
+/** One change to a tenant's plan, with its terms and usage at that moment. */
+export interface TmPlanHistoryEntry {
+	id: string;
+	event: string;
+	label: string;
+	plan_name: string;
+	monthly_allowance: number | null;
+	overage_price: string;
+	monthly_price: string;
+	currency: string;
+	used: number;
+	period_start: string;
+	period_end: string;
+	/** Email of who did it; empty when it was automatic. */
+	by: string;
+	created_at: string;
+}
+
 export interface TmAdminSubscriptionData {
 	subscription: TmAdminSubscription | null;
 	plans: TmPlan[];
+	/** The latest 20 changes, newest first. */
+	history: TmPlanHistoryEntry[];
 }
 
 export interface TmAssignPlanPayload {
