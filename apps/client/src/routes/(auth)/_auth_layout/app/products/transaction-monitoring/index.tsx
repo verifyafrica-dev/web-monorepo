@@ -8,7 +8,6 @@ import {
 	SquaresFourIcon,
 } from "@phosphor-icons/react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-
 import { Button } from "@verifyafrica/ui/components/ui/button";
 import {
 	Tabs,
@@ -16,6 +15,7 @@ import {
 	TabsList,
 	TabsTrigger,
 } from "@verifyafrica/ui/components/ui/tabs";
+import { StickyTabsBar } from "#/components/sticky-tabs-bar";
 import { useCurrentTenant } from "../../team/-data";
 import { getProduct } from "../-data";
 import {
@@ -98,32 +98,34 @@ function TransactionMonitoringPage() {
 					onValueChange={(value) => goToTab(value as TmTab)}
 					className="flex w-full flex-col gap-6"
 				>
-					<TabsList className="h-auto flex-wrap justify-start">
-						<TabsTrigger value="overview">
-							<InfoIcon />
-							Overview
-						</TabsTrigger>
-						<TabsTrigger value="templates">
-							<SquaresFourIcon />
-							Templates
-						</TabsTrigger>
-						<TabsTrigger value="monitors">
-							<FolderOpenIcon />
-							My monitors
-						</TabsTrigger>
-						<TabsTrigger value="scores">
-							<ChartBarIcon />
-							Scores
-						</TabsTrigger>
-						<TabsTrigger value="cases">
-							<ListMagnifyingGlassIcon />
-							Cases
-						</TabsTrigger>
-						<TabsTrigger value="playground">
-							<FlaskIcon />
-							Test a score
-						</TabsTrigger>
-					</TabsList>
+					<StickyTabsBar activeTab={activeTab}>
+						<TabsList className="w-max justify-start">
+							<TabsTrigger value="overview">
+								<InfoIcon />
+								Overview
+							</TabsTrigger>
+							<TabsTrigger value="templates">
+								<SquaresFourIcon />
+								Templates
+							</TabsTrigger>
+							<TabsTrigger value="monitors">
+								<FolderOpenIcon />
+								My monitors
+							</TabsTrigger>
+							<TabsTrigger value="scores">
+								<ChartBarIcon />
+								Scores
+							</TabsTrigger>
+							<TabsTrigger value="cases">
+								<ListMagnifyingGlassIcon />
+								Cases
+							</TabsTrigger>
+							<TabsTrigger value="playground">
+								<FlaskIcon />
+								Test a score
+							</TabsTrigger>
+						</TabsList>
+					</StickyTabsBar>
 
 					<TabsContent value="overview">
 						<OverviewTab

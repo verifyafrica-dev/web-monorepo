@@ -48,6 +48,7 @@ import {
 	useTenantWebhookV2Query,
 	useUpdateTenantApiKeyV2Mutation,
 } from "#/api/http/v2/tenants/tenants.hooks";
+import { StickyTabsBar } from "#/components/sticky-tabs-bar";
 import { CodeBlock } from "#/components/ui-extended/code-block";
 import { env } from "#/config/env";
 import { useApiModeStore } from "#/stores/api-mode-store";
@@ -115,16 +116,18 @@ function WebhooksPage() {
 				onValueChange={handleTabChange}
 				className="flex w-full flex-col gap-6"
 			>
-				<TabsList>
-					<TabsTrigger value="configuration">
-						<LinkSimpleIcon />
-						Configuration
-					</TabsTrigger>
-					<TabsTrigger value="deliveries">
-						<ListBulletsIcon />
-						Deliveries
-					</TabsTrigger>
-				</TabsList>
+				<StickyTabsBar activeTab={activeTab}>
+					<TabsList>
+						<TabsTrigger value="configuration">
+							<LinkSimpleIcon />
+							Configuration
+						</TabsTrigger>
+						<TabsTrigger value="deliveries">
+							<ListBulletsIcon />
+							Deliveries
+						</TabsTrigger>
+					</TabsList>
+				</StickyTabsBar>
 
 				<TabsContent value="configuration" className="flex flex-col gap-6">
 					<ConfigurationTab />

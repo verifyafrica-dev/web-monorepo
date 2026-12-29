@@ -12,6 +12,7 @@ import { cn } from "@verifyafrica/ui/lib/utils";
 import { useCallback, useMemo, useState } from "react";
 import { useTenantV2DetailQuery } from "#/api/http/v2/tenants/tenants.hooks";
 import { VERIFICATIONS_V2_QUERY_KEYS } from "#/api/http/v2/verifications/verifications.hooks";
+import { StickyTabsBar } from "#/components/sticky-tabs-bar";
 import { DashboardOnboarding } from "../-components/dashboard-onboarding";
 import { shouldShowDashboardOnboarding } from "../-data";
 import { useCurrentTenant } from "../team/-data";
@@ -160,16 +161,21 @@ function ReportsPage() {
 							})
 						}
 					>
-						<TabsList className="mb-6 w-full justify-start">
-							<TabsTrigger value="individual">
-								<EyeIcon />
-								Individual Verifications
-							</TabsTrigger>
-							<TabsTrigger value="batch">
-								<StackIcon />
-								Custom Verifications
-							</TabsTrigger>
-						</TabsList>
+						<StickyTabsBar
+							activeTab={activeTab}
+							className="-mx-(--card-spacing) mb-4 bg-card px-(--card-spacing)"
+						>
+							<TabsList className="w-max min-w-full justify-start">
+								<TabsTrigger value="individual">
+									<EyeIcon />
+									Individual Verifications
+								</TabsTrigger>
+								<TabsTrigger value="batch">
+									<StackIcon />
+									Custom Verifications
+								</TabsTrigger>
+							</TabsList>
+						</StickyTabsBar>
 
 						{tabContent}
 					</Tabs>

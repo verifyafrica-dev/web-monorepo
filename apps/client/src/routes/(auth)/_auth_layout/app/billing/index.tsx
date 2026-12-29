@@ -49,6 +49,7 @@ import {
 	useWalletBalanceV2Query,
 	WALLET_V2_QUERY_KEYS,
 } from "#/api/http/v2/wallet/wallet.hooks";
+import { StickyTabsBar } from "#/components/sticky-tabs-bar";
 import { useEnvironmentQueryLoading } from "#/hooks/use-environment-query-loading";
 import { useCurrentTenant } from "../team/-data";
 import { AddCreditsDialog } from "./-components/add-credits-dialog";
@@ -302,16 +303,18 @@ function BillingPage() {
 				)}
 			</div>
 
-			<Card>
+			<Card className="overflow-clip">
 				<CardContent className="pt-0">
 					<Tabs
 						defaultValue="transactions"
 						className="flex w-full flex-col gap-4"
 					>
-						<TabsList className="w-full justify-start">
-							<TabsTrigger value="transactions">Transactions</TabsTrigger>
-							<TabsTrigger value="invoices">Invoices</TabsTrigger>
-						</TabsList>
+						<StickyTabsBar className="-mx-(--card-spacing) bg-card px-(--card-spacing)">
+							<TabsList className="w-full justify-start">
+								<TabsTrigger value="transactions">Transactions</TabsTrigger>
+								<TabsTrigger value="invoices">Invoices</TabsTrigger>
+							</TabsList>
+						</StickyTabsBar>
 
 						<TabsContent value="transactions" className="flex flex-col gap-4">
 							<div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

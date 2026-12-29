@@ -55,6 +55,7 @@ import {
 	useUpdateMeV2Mutation,
 	useUserV2ChangePasswordMutation,
 } from "#/api/http/v2/users/users.hooks";
+import { StickyTabsBar } from "#/components/sticky-tabs-bar";
 import { useApiModeStore } from "#/stores/api-mode-store";
 import {
 	getProfileInitials,
@@ -113,8 +114,13 @@ function ProfilePage() {
 		);
 	}
 
+	const displayName =
+		[user?.first_name, user?.last_name].filter(Boolean).join(" ").trim() ||
+		user?.email ||
+		"";
+
 	return (
-		<Card className="mx-auto w-full max-w-3xl">
+		<Card className="mx-auto w-full max-w-3xl overflow-clip">
 			<CardHeader>
 				<CardTitle className="text-xl font-semibold">
 					Profile Settings
@@ -143,18 +149,24 @@ function ProfilePage() {
 						onValueChange={handleTabChange}
 						className="flex w-full flex-col gap-6"
 					>
-						<TabsList>
-							<TabsTrigger value="profile">
-								<UserIcon />
-								Update Profile
-							</TabsTrigger>
-							{passwordChangeAllowed ? (
-								<TabsTrigger value="password">
-									<ShieldCheckIcon />
-									Change Password
+						<StickyTabsBar
+							activeTab={activeTab}
+							title={displayName}
+							className="-mx-(--card-spacing) bg-card px-(--card-spacing)"
+						>
+							<TabsList>
+								<TabsTrigger value="profile">
+									<UserIcon />
+									Update Profile
 								</TabsTrigger>
-							) : null}
-						</TabsList>
+								{passwordChangeAllowed ? (
+									<TabsTrigger value="password">
+										<ShieldCheckIcon />
+										Change Password
+									</TabsTrigger>
+								) : null}
+							</TabsList>
+						</StickyTabsBar>
 
 						<TabsContent value="profile">
 							<UpdateProfileTab
