@@ -109,8 +109,7 @@ function AuthLayout() {
 		forceLoginRedirect(
 			location.href,
 			Boolean(
-				getUserQuery.isError &&
-					isTestAccountBlockedError(getUserQuery.error),
+				getUserQuery.isError && isTestAccountBlockedError(getUserQuery.error),
 			),
 		);
 	}, [
@@ -144,7 +143,9 @@ function AuthLayout() {
 	}
 
 	const tenants = user ? normalizeUserTenants(user.tenants) : [];
-	const accessibleTenants = tenants.filter((tenant) => !tenant.access_restricted);
+	const accessibleTenants = tenants.filter(
+		(tenant) => !tenant.access_restricted,
+	);
 	const displayName =
 		[user?.first_name, user?.last_name].filter(Boolean).join(" ").trim() ||
 		user?.email ||

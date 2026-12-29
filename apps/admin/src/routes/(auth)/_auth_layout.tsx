@@ -5,13 +5,6 @@ import {
 	useLocation,
 } from "@tanstack/react-router";
 import { getV2ErrorMessage } from "@verifyafrica/api-client/http/shared";
-import { Loader2Icon } from "lucide-react";
-import { useEffect, useRef } from "react";
-import { toast } from "sonner";
-import {
-	useMeV2Query,
-	useUserV2LogoutMutation,
-} from "#/api/http/v2/users/users.hooks";
 import {
 	Avatar,
 	AvatarFallback,
@@ -28,15 +21,22 @@ import {
 	SidebarProvider,
 	SidebarTrigger,
 } from "@verifyafrica/ui/components/ui/sidebar";
-import { AppSidebar } from "#/components/app-sidebar";
-import { PresenceConnector } from "#/components/presence-connector";
-import { TestModeBanner } from "#/components/environment-mode-switcher";
-import { EnvironmentSwitchOverlay } from "#/components/environment-switch-overlay";
 import { deleteAllCookies } from "@verifyafrica/ui/lib/cookies";
 import { buildLoginRedirectUrl } from "@verifyafrica/ui/lib/redirect";
+import { Loader2Icon } from "lucide-react";
+import { useEffect, useRef } from "react";
+import { toast } from "sonner";
+import {
+	useMeV2Query,
+	useUserV2LogoutMutation,
+} from "#/api/http/v2/users/users.hooks";
+import { AppSidebar } from "#/components/app-sidebar";
+import { TestModeBanner } from "#/components/environment-mode-switcher";
+import { EnvironmentSwitchOverlay } from "#/components/environment-switch-overlay";
+import { PresenceConnector } from "#/components/presence-connector";
 import { isTestAccountBlockedError } from "#/lib/test-account-blocked";
-import { useAuthStore } from "#/stores/auth-store";
 import { getUserInitials } from "#/lib/user";
+import { useAuthStore } from "#/stores/auth-store";
 
 export const Route = createFileRoute("/(auth)/_auth_layout")({
 	head: () => ({
@@ -118,10 +118,7 @@ function AuthLayout() {
 	return (
 		<SidebarProvider>
 			<EnvironmentSwitchOverlay />
-			<PresenceConnector
-				enabled={Boolean(user?.id)}
-				listenForAdminUpdates
-			/>
+			<PresenceConnector enabled={Boolean(user?.id)} listenForAdminUpdates />
 			<AppSidebar />
 			<SidebarInset className="min-w-0">
 				<TestModeBanner />
@@ -135,10 +132,7 @@ function AuthLayout() {
 							>
 								<Avatar>
 									{user?.avatar_url ? (
-										<AvatarImage
-											src={user.avatar_url}
-											alt={displayName}
-										/>
+										<AvatarImage src={user.avatar_url} alt={displayName} />
 									) : null}
 									<AvatarFallback>{initials}</AvatarFallback>
 								</Avatar>
@@ -152,10 +146,7 @@ function AuthLayout() {
 								</div>
 							</button>
 						</PopoverTrigger>
-						<PopoverContent
-							align="end"
-							className="w-40 gap-0 p-1"
-						>
+						<PopoverContent align="end" className="w-40 gap-0 p-1">
 							<Button
 								variant="ghost"
 								size="sm"
