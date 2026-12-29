@@ -268,7 +268,8 @@ function ChoosePlan({
 			<div className="flex flex-col gap-1">
 				<h3 className="text-sm font-semibold">Plans</h3>
 				<p className="text-sm text-muted-foreground">
-					{current && "Renew your current plan or switch to another. "}
+					{current &&
+						`You can renew your ${current.name} plan now, or switch to another once it ends on ${formatDate(current.period_end)}. `}
 					The monthly fee is taken from your wallet (
 					{formatAmount(walletBalance, walletCurrency)} available) and covers 30
 					days.
@@ -312,6 +313,7 @@ function ChoosePlan({
 									size="sm"
 									className="mt-auto"
 									variant={isCurrent || !current ? "default" : "outline"}
+									disabled={!!current && !isCurrent}
 									onClick={() => {
 										setSelected(plan);
 										setConfirming(true);
@@ -342,18 +344,13 @@ function ChoosePlan({
 				<AlertDialogContent>
 					<AlertDialogHeader>
 						<AlertDialogTitle>
-							{!current
-								? "Start"
-								: current.plan_id === selected?.plan_id
-									? "Renew"
-									: "Switch to"}{" "}
-							the {selected?.name} plan?
+							{current ? "Renew" : "Start"} the {selected?.name} plan?
 						</AlertDialogTitle>
 						<AlertDialogDescription>
 							{selected
 								? `${formatAmount(selected.monthly_price, selected.currency)} will be taken from your wallet and covers 30 days from today. ${
 										current
-											? "This replaces your current plan straight away, with no refund for unused time, and your monthly count starts again."
+											? "Your plan restarts straight away, with no refund for unused time, and your monthly count starts again."
 											: ""
 									}`
 								: null}
