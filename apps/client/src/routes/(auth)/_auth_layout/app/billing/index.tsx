@@ -93,9 +93,7 @@ function BillingPage() {
 	const tenantDetailQuery = useTenantV2DetailQuery(tenantId, Boolean(tenantId));
 	const accountCreatedAt = useMemo(
 		() =>
-			parseValidDate(
-				tenantDetailQuery.data?.created_at ?? user?.created_at,
-			),
+			parseValidDate(tenantDetailQuery.data?.created_at ?? user?.created_at),
 		[tenantDetailQuery.data?.created_at, user?.created_at],
 	);
 
