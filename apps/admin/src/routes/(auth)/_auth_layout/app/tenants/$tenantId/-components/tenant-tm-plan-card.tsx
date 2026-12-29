@@ -1,3 +1,4 @@
+import { ArrowDownIcon, ArrowUpIcon } from "@phosphor-icons/react";
 import { getV2ErrorMessage } from "@verifyafrica/api-client/http/shared";
 import type {
 	TmAdminSubscriptionData,
@@ -239,10 +240,17 @@ export function TenantTmPlanCard({
 /** What changed, when and by whom, for settling invoice questions. */
 function PlanHistory({ tenantId }: { tenantId: string }) {
 	const [page, setPage] = useState(1);
+	const [order, setOrder] = useState<"asc" | "desc">("desc");
 	const query = useTmPlanHistoryV2Query(tenantId, {
 		page,
 		per_page: HISTORY_PAGE_SIZE,
+		order,
 	});
+
+	function toggleOrder() {
+		setOrder(order === "desc" ? "asc" : "desc");
+		setPage(1);
+	}
 
 	if (query.isSuccess && query.data.count === 0) return null;
 
@@ -263,7 +271,38 @@ function PlanHistory({ tenantId }: { tenantId: string }) {
 					>
 						<TableHeader>
 							<TableRow className="hover:bg-transparent">
-								<TableHead className="pl-4 sm:pl-6">Date</TableHead>
+								<TableHead
+									className="pl-4 sm:pl-6"
+									aria-sort={order === "desc" ? "descending" : "ascending"}
+								>
+									<Button
+										variant="ghost"
+										size="sm"
+										className="-ml-3"
+										title={
+											order === "desc"
+												? "Newest first. Show oldest first"
+												: "Oldest first. Show newest first"
+										}
+										onClick={toggleOrder}
+									>
+										Date
+										<span className="flex" aria-hidden="true">
+											<ArrowUpIcon
+												className={cn(
+													"size-3.5",
+													order !== "asc" && "opacity-30",
+												)}
+											/>
+											<ArrowDownIcon
+												className={cn(
+													"-ml-1 size-3.5",
+													order !== "desc" && "opacity-30",
+												)}
+											/>
+										</span>
+									</Button>
+								</TableHead>
 								<TableHead>Change</TableHead>
 								<TableHead>Plan</TableHead>
 								<TableHead className="text-right">Monthly price</TableHead>

@@ -401,9 +401,11 @@ export interface TmPlanHistoryEntry {
 export interface TmPlanHistoryQuery {
 	page?: number;
 	per_page?: number;
+	/** By date. Left out: newest first. */
+	order?: "asc" | "desc";
 }
 
-/** One page of a tenant's plan changes, newest first. */
+/** One page of a tenant's plan changes. */
 export interface TmPlanHistoryData {
 	count: number;
 	page: number;
