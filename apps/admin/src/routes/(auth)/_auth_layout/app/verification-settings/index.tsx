@@ -7,14 +7,7 @@ import {
 	StackIcon,
 } from "@phosphor-icons/react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { type ReactNode, useMemo, useState } from "react";
-import { toast } from "sonner";
-import { z } from "zod";
 import { getV2ErrorMessage } from "@verifyafrica/api-client/http/shared";
-import {
-	useAllVerificationPricesV2Query,
-	useBulkUpdateVerificationPricesV2Mutation,
-} from "#/api/http/v2/verifications/verifications.hooks";
 import { Button } from "@verifyafrica/ui/components/ui/button";
 import { Card, CardContent } from "@verifyafrica/ui/components/ui/card";
 import {
@@ -23,6 +16,13 @@ import {
 	TabsList,
 	TabsTrigger,
 } from "@verifyafrica/ui/components/ui/tabs";
+import { type ReactNode, useMemo, useState } from "react";
+import { toast } from "sonner";
+import { z } from "zod";
+import {
+	useAllVerificationPricesV2Query,
+	useBulkUpdateVerificationPricesV2Mutation,
+} from "#/api/http/v2/verifications/verifications.hooks";
 import {
 	GlobalCountriesTab,
 	ProductCountriesTab,
@@ -32,15 +32,15 @@ import {
 	ProductVariantsTab,
 } from "./-components/product-availability-tabs";
 import {
+	VerificationSettingsTable,
+	VerificationSettingsTableSkeleton,
+} from "./-components/verification-settings-table";
+import {
 	buildVerificationPriceUpdates,
 	groupVerificationPrices,
 	type VerificationPriceDraft,
 	validateVerificationPriceDrafts,
 } from "./-data";
-import {
-	VerificationSettingsTable,
-	VerificationSettingsTableSkeleton,
-} from "./-components/verification-settings-table";
 
 const VERIFICATION_SETTINGS_TABS = [
 	"pricing",
@@ -168,17 +168,10 @@ function VerificationSettingsPage() {
 				)}
 			</div>
 
-			<Tabs
-				value={tab}
-				onValueChange={handleTabChange}
-				className="min-w-0"
-			>
+			<Tabs value={tab} onValueChange={handleTabChange} className="min-w-0">
 				<div className="w-full min-w-0 overflow-x-auto no-scrollbar">
 					<TabsList className="inline-flex h-auto w-max justify-start gap-2">
-						<TabsTrigger
-							value="pricing"
-							className="shrink-0 flex-none"
-						>
+						<TabsTrigger value="pricing" className="shrink-0 flex-none">
 							<CoinsIcon />
 							Pricing
 						</TabsTrigger>
@@ -196,10 +189,7 @@ function VerificationSettingsPage() {
 							<PackageIcon />
 							Product Countries
 						</TabsTrigger>
-						<TabsTrigger
-							value="global-products"
-							className="shrink-0 flex-none"
-						>
+						<TabsTrigger value="global-products" className="shrink-0 flex-none">
 							<SlidersIcon />
 							Global Products
 						</TabsTrigger>

@@ -1,9 +1,5 @@
 import { InfoIcon, ShieldCheckIcon, UserIcon } from "@phosphor-icons/react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect } from "react";
-import { z } from "zod";
-import { useMeV2Query } from "#/api/http/v2/users/users.hooks";
-import { useApiModeStore } from "#/stores/api-mode-store";
 import { Alert, AlertDescription } from "@verifyafrica/ui/components/ui/alert";
 import {
 	Card,
@@ -13,7 +9,16 @@ import {
 	CardTitle,
 } from "@verifyafrica/ui/components/ui/card";
 import { Skeleton } from "@verifyafrica/ui/components/ui/skeleton";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@verifyafrica/ui/components/ui/tabs";
+import {
+	Tabs,
+	TabsContent,
+	TabsList,
+	TabsTrigger,
+} from "@verifyafrica/ui/components/ui/tabs";
+import { useEffect } from "react";
+import { z } from "zod";
+import { useMeV2Query } from "#/api/http/v2/users/users.hooks";
+import { useApiModeStore } from "#/stores/api-mode-store";
 import { ChangePasswordWithOtpTab } from "./-components/change-password-with-otp-tab";
 import { UpdateProfileTab } from "./-components/update-profile-tab";
 
@@ -25,7 +30,11 @@ export const Route = createFileRoute("/(auth)/_auth_layout/app/profile/")({
 	head: () => ({
 		meta: [
 			{ title: "Profile | VerifyAfrica" },
-			{ name: "description", content: "Manage your admin profile details and account security settings." },
+			{
+				name: "description",
+				content:
+					"Manage your admin profile details and account security settings.",
+			},
 		],
 	}),
 	validateSearch: profileSearchSchema,
@@ -140,10 +149,7 @@ function ProfilePageSkeleton() {
 			</div>
 			<div className="grid gap-4 sm:grid-cols-2">
 				{["first", "last", "email", "phone"].map((field) => (
-					<div
-						key={field}
-						className="flex flex-col gap-1.5"
-					>
+					<div key={field} className="flex flex-col gap-1.5">
 						<Skeleton className="h-4 w-24" />
 						<Skeleton className="h-10 w-full" />
 					</div>

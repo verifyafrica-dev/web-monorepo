@@ -1,18 +1,28 @@
 import { FloppyDiskIcon } from "@phosphor-icons/react";
-import { useEffect, useMemo, useState } from "react";
-import { toast } from "sonner";
 import { getV2ErrorMessage } from "@verifyafrica/api-client/http/shared";
-import { useUpdateTenantVerificationConfigsV2Mutation } from "#/api/http/v2/tenants/tenants.hooks";
 import type { TenantVerificationConfigRow } from "@verifyafrica/api-client/http/v2/tenants/tenants.types";
 import { Alert, AlertDescription } from "@verifyafrica/ui/components/ui/alert";
 import { Button } from "@verifyafrica/ui/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@verifyafrica/ui/components/ui/card";
+import {
+	Card,
+	CardContent,
+	CardHeader,
+	CardTitle,
+} from "@verifyafrica/ui/components/ui/card";
 import { Input } from "@verifyafrica/ui/components/ui/input";
 import { Label } from "@verifyafrica/ui/components/ui/label";
 import { Skeleton } from "@verifyafrica/ui/components/ui/skeleton";
 import { Switch } from "@verifyafrica/ui/components/ui/switch";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@verifyafrica/ui/components/ui/tabs";
+import {
+	Tabs,
+	TabsContent,
+	TabsList,
+	TabsTrigger,
+} from "@verifyafrica/ui/components/ui/tabs";
 import { createSkeletonKeys } from "@verifyafrica/ui/lib/skeleton-keys";
+import { useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
+import { useUpdateTenantVerificationConfigsV2Mutation } from "#/api/http/v2/tenants/tenants.hooks";
 import {
 	VERIFICATION_PROVIDER_TABS,
 	type VerificationProviderTab,
@@ -142,12 +152,11 @@ export function VerificationConfigsTab({
 						<TabsContent key={provider} value={provider} className="space-y-4">
 							{isLoading ? (
 								<div className="space-y-3">
-									{createSkeletonKeys(
-										5,
-										`verification-config-${provider}`,
-									).map((key) => (
-										<Skeleton key={key} className="h-24 rounded-lg" />
-									))}
+									{createSkeletonKeys(5, `verification-config-${provider}`).map(
+										(key) => (
+											<Skeleton key={key} className="h-24 rounded-lg" />
+										),
+									)}
 								</div>
 							) : rowsByProvider[provider].length === 0 ? (
 								<p className="py-8 text-center text-sm text-muted-foreground">
@@ -231,12 +240,14 @@ function VerificationConfigRow({
 					{formatVerificationLabel(row.verification_type)}
 				</p>
 				<p className="text-sm text-muted-foreground">
-					{inherited ? "Inherited from global catalog" : "Tenant override active"}
+					{inherited
+						? "Inherited from global catalog"
+						: "Tenant override active"}
 				</p>
 				<p className="text-sm text-muted-foreground">
-					Global: {row.global_is_active ? "enabled" : "disabled"} at{" "} <span className="font-bold text-black">
-
-					{row.global_price ?? "—"}
+					Global: {row.global_is_active ? "enabled" : "disabled"} at{" "}
+					<span className="font-bold text-black">
+						{row.global_price ?? "—"}
 					</span>
 				</p>
 			</div>

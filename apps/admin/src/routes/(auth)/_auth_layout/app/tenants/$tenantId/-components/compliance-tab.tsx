@@ -7,15 +7,26 @@ import {
 	UsersIcon,
 	XCircleIcon,
 } from "@phosphor-icons/react";
-import { useEffect, useMemo, useState } from "react";
-import { toast } from "sonner";
 import { getV2ErrorMessage } from "@verifyafrica/api-client/http/shared";
-import { useUpdateTenantV2Mutation } from "#/api/http/v2/tenants/tenants.hooks";
 import type { TenantDetail } from "@verifyafrica/api-client/http/v2/tenants/tenants.types";
 import { Badge } from "@verifyafrica/ui/components/ui/badge";
 import { Button } from "@verifyafrica/ui/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@verifyafrica/ui/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@verifyafrica/ui/components/ui/tabs";
+import {
+	Card,
+	CardContent,
+	CardHeader,
+	CardTitle,
+} from "@verifyafrica/ui/components/ui/card";
+import {
+	Tabs,
+	TabsContent,
+	TabsList,
+	TabsTrigger,
+} from "@verifyafrica/ui/components/ui/tabs";
+import { useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
+import { useUpdateTenantV2Mutation } from "#/api/http/v2/tenants/tenants.hooks";
+import { COMPLIANCE_SUB_TABS, type ComplianceSubTab } from "../-constants";
 import {
 	COMPLIANCE_DECLARATION_ITEMS,
 	getAuthorizedSignature,
@@ -25,10 +36,6 @@ import {
 	getComplianceUbos,
 	hasComplianceDeclarations,
 } from "../-data";
-import {
-	COMPLIANCE_SUB_TABS,
-	type ComplianceSubTab,
-} from "../-constants";
 import { ComplianceDocumentsSection } from "./compliance-documents-section";
 import {
 	RejectComplianceDialog,
@@ -54,8 +61,7 @@ function getComplianceReviewState(tenant?: TenantDetail) {
 		return {
 			label: "Approved",
 			description: "Compliance is currently approved for this tenant.",
-			badgeClassName:
-				"border-emerald-200 bg-emerald-50 text-emerald-700",
+			badgeClassName: "border-emerald-200 bg-emerald-50 text-emerald-700",
 			canApprove: false,
 			canReject: true,
 			rejectLabel: "Revoke Approval",
@@ -276,335 +282,335 @@ export function ComplianceTab({
 							</TabsContent>
 						) : null}
 
-				<TabsContent value={COMPLIANCE_SUB_TABS.COMPANY_OVERVIEW}>
-					<ComplianceSection
-						title="Company Information"
-						icon={BuildingsIcon}
-						fields={[
-							[
-								"Legal Name",
-								getComplianceFieldValue(
-									complianceData.basic_information,
-									"legal_name",
-								),
-							],
-							[
-								"Trading Name",
-								getComplianceFieldValue(
-									complianceData.basic_information,
-									"trading_name",
-								),
-							],
-							[
-								"Country of Incorporation",
-								getComplianceFieldValue(
-									complianceData.basic_information,
-									"country_of_incorporation",
-								),
-							],
-							[
-								"Registration Number",
-								getComplianceFieldValue(
-									complianceData.basic_information,
-									"registration_number",
-								),
-							],
-							[
-								"Date of Incorporation",
-								getComplianceFieldValue(
-									complianceData.basic_information,
-									"date_of_incorporation",
-								),
-							],
-							[
-								"Tax ID / VAT Number",
-								getComplianceFieldValue(
-									complianceData.basic_information,
-									"tax_id_vat_number",
-								),
-							],
-							[
-								"Registered Address",
-								getComplianceFieldValue(
-									complianceData.basic_information,
-									"registered_address",
-								),
-							],
-							[
-								"Business Address",
-								getComplianceFieldValue(
-									complianceData.basic_information,
-									"business_address",
-								),
-							],
-							[
-								"Website",
-								getComplianceFieldValue(
-									complianceData.basic_information,
-									"website",
-								),
-							],
-						]}
-					/>
-					<ComplianceSection
-						title="Primary Contact"
-						icon={UsersIcon}
-						fields={[
-							[
-								"Name",
-								getComplianceFieldValue(
-									complianceData.primary_contact,
-									"name",
-								),
-							],
-							[
-								"Position",
-								getComplianceFieldValue(
-									complianceData.primary_contact,
-									"position",
-								),
-							],
-							[
-								"Email",
-								getComplianceFieldValue(
-									complianceData.primary_contact,
-									"email",
-								),
-							],
-							[
-								"Phone",
-								getComplianceFieldValue(
-									complianceData.primary_contact,
-									"phone",
-								),
-							],
-						]}
-					/>
-				</TabsContent>
-
-				<TabsContent value={COMPLIANCE_SUB_TABS.PEOPLE_OWNERSHIP}>
-					{directors.length === 0 ? (
-						<EmptyComplianceState message="No directors submitted" />
-					) : (
-						directors.map((director, index) => (
+						<TabsContent value={COMPLIANCE_SUB_TABS.COMPANY_OVERVIEW}>
 							<ComplianceSection
-								key={getCompliancePersonKey(director, "director")}
-								title={`Director ${index + 1}`}
-								icon={UsersIcon}
+								title="Company Information"
+								icon={BuildingsIcon}
 								fields={[
-									["Name", getComplianceFieldValue(director, "name")],
 									[
-										"Date of Birth",
-										getComplianceFieldValue(director, "date_of_birth"),
+										"Legal Name",
+										getComplianceFieldValue(
+											complianceData.basic_information,
+											"legal_name",
+										),
 									],
 									[
-										"Nationality",
-										getComplianceFieldValue(director, "nationality"),
+										"Trading Name",
+										getComplianceFieldValue(
+											complianceData.basic_information,
+											"trading_name",
+										),
 									],
-									["ID Number", getComplianceFieldValue(director, "id_number")],
 									[
-										"Address",
-										getComplianceFieldValue(director, "address"),
+										"Country of Incorporation",
+										getComplianceFieldValue(
+											complianceData.basic_information,
+											"country_of_incorporation",
+										),
+									],
+									[
+										"Registration Number",
+										getComplianceFieldValue(
+											complianceData.basic_information,
+											"registration_number",
+										),
+									],
+									[
+										"Date of Incorporation",
+										getComplianceFieldValue(
+											complianceData.basic_information,
+											"date_of_incorporation",
+										),
+									],
+									[
+										"Tax ID / VAT Number",
+										getComplianceFieldValue(
+											complianceData.basic_information,
+											"tax_id_vat_number",
+										),
+									],
+									[
+										"Registered Address",
+										getComplianceFieldValue(
+											complianceData.basic_information,
+											"registered_address",
+										),
+									],
+									[
+										"Business Address",
+										getComplianceFieldValue(
+											complianceData.basic_information,
+											"business_address",
+										),
+									],
+									[
+										"Website",
+										getComplianceFieldValue(
+											complianceData.basic_information,
+											"website",
+										),
 									],
 								]}
 							/>
-						))
-					)}
-
-					{ubos.length === 0 ? (
-						<EmptyComplianceState message="No UBOs submitted" />
-					) : (
-						ubos.map((ubo, index) => (
 							<ComplianceSection
-								key={getCompliancePersonKey(ubo, "ubo")}
-								title={`Ultimate Beneficial Owner ${index + 1}`}
+								title="Primary Contact"
 								icon={UsersIcon}
 								fields={[
-									["Name", getComplianceFieldValue(ubo, "name")],
 									[
-										"Ownership Percentage",
-										ubo.ownership_percentage !== undefined
-											? `${ubo.ownership_percentage}%`
-											: "Not provided",
+										"Name",
+										getComplianceFieldValue(
+											complianceData.primary_contact,
+											"name",
+										),
 									],
-									["ID Number", getComplianceFieldValue(ubo, "id_number")],
+									[
+										"Position",
+										getComplianceFieldValue(
+											complianceData.primary_contact,
+											"position",
+										),
+									],
+									[
+										"Email",
+										getComplianceFieldValue(
+											complianceData.primary_contact,
+											"email",
+										),
+									],
+									[
+										"Phone",
+										getComplianceFieldValue(
+											complianceData.primary_contact,
+											"phone",
+										),
+									],
 								]}
 							/>
-						))
-					)}
-				</TabsContent>
+						</TabsContent>
 
-				<TabsContent value={COMPLIANCE_SUB_TABS.BUSINESS_DETAILS}>
-					<ComplianceSection
-						title="Business Activity"
-						icon={FileTextIcon}
-						fields={[
-							[
-								"Nature of Business",
-								getComplianceFieldValue(
-									complianceData.business_activity,
-									"nature_of_business",
-								),
-							],
-							[
-								"Description of Products/Services",
-								getComplianceFieldValue(
-									complianceData.business_activity,
-									"description_of_products_services",
-								),
-							],
-							[
-								"Expected Monthly Verification Volume",
-								getComplianceFieldValue(
-									complianceData.business_activity,
-									"expected_monthly_verification_volume",
-								),
-							],
-							[
-								"Main Geographies of Clients",
-								getComplianceFieldValue(
-									complianceData.business_activity,
-									"main_geographies_of_clients",
-								),
-							],
-							[
-								"Regulatory Licenses Held",
-								getComplianceFieldValue(
-									complianceData.business_activity,
-									"regulatory_licenses_held",
-								),
-							],
-						]}
-					/>
-					<ComplianceSection
-						title="Onboarding Questionnaire"
-						icon={ClipboardTextIcon}
-						fields={[
-							[
-								"Purpose of Account",
-								getComplianceFieldValue(
-									complianceData.onboarding_questionnaire,
-									"purpose_of_account",
-								),
-							],
-							[
-								"Target Clients",
-								getComplianceFieldValue(
-									complianceData.onboarding_questionnaire,
-									"target_clients",
-								),
-							],
-							[
-								"Average Client Transaction Size (EUR)",
-								getComplianceFieldValue(
-									complianceData.onboarding_questionnaire,
-									"average_client_transaction_size_eur",
-								),
-							],
-							[
-								"High-Risk Jurisdictions / FATF Exposure",
-								getComplianceFieldValue(
-									complianceData.onboarding_questionnaire,
-									"high_risk_jurisdictions_fatf_exposure",
-								),
-							],
-							[
-								"Main Banking / Payment Partners",
-								getComplianceFieldValue(
-									complianceData.onboarding_questionnaire,
-									"main_banking_payment_partners",
-								),
-							],
-							[
-								"AML/CTF Officer",
-								getComplianceFieldValue(
-									complianceData.onboarding_questionnaire,
-									"aml_ctf_officer",
-								),
-							],
-						]}
-					/>
-				</TabsContent>
+						<TabsContent value={COMPLIANCE_SUB_TABS.PEOPLE_OWNERSHIP}>
+							{directors.length === 0 ? (
+								<EmptyComplianceState message="No directors submitted" />
+							) : (
+								directors.map((director, index) => (
+									<ComplianceSection
+										key={getCompliancePersonKey(director, "director")}
+										title={`Director ${index + 1}`}
+										icon={UsersIcon}
+										fields={[
+											["Name", getComplianceFieldValue(director, "name")],
+											[
+												"Date of Birth",
+												getComplianceFieldValue(director, "date_of_birth"),
+											],
+											[
+												"Nationality",
+												getComplianceFieldValue(director, "nationality"),
+											],
+											[
+												"ID Number",
+												getComplianceFieldValue(director, "id_number"),
+											],
+											["Address", getComplianceFieldValue(director, "address")],
+										]}
+									/>
+								))
+							)}
 
-				<TabsContent value={COMPLIANCE_SUB_TABS.DOCUMENTS}>
-					<ComplianceDocumentsSection complianceData={complianceData} />
-				</TabsContent>
+							{ubos.length === 0 ? (
+								<EmptyComplianceState message="No UBOs submitted" />
+							) : (
+								ubos.map((ubo, index) => (
+									<ComplianceSection
+										key={getCompliancePersonKey(ubo, "ubo")}
+										title={`Ultimate Beneficial Owner ${index + 1}`}
+										icon={UsersIcon}
+										fields={[
+											["Name", getComplianceFieldValue(ubo, "name")],
+											[
+												"Ownership Percentage",
+												ubo.ownership_percentage !== undefined
+													? `${ubo.ownership_percentage}%`
+													: "Not provided",
+											],
+											["ID Number", getComplianceFieldValue(ubo, "id_number")],
+										]}
+									/>
+								))
+							)}
+						</TabsContent>
 
-				<TabsContent value={COMPLIANCE_SUB_TABS.COMPLIANCE_DECLARATIONS}>
-					{!hasComplianceDeclarations(complianceData) &&
-					!authorizedSignature ? (
-						<EmptyComplianceState message="Compliance declarations have not been completed" />
-					) : (
-						<div className="space-y-8">
-							{hasComplianceDeclarations(complianceData) ? (
-								<div className="space-y-4">
-									<div className="flex items-center gap-2">
-										<ShieldCheckIcon className="size-5 text-emerald-600" />
-										<h3 className="text-base font-semibold">
-											Compliance Declarations
-										</h3>
-									</div>
-									<div className="space-y-3">
-										{COMPLIANCE_DECLARATION_ITEMS.map((item) => {
-											const accepted = getComplianceDeclarationValue(
-												complianceData,
-												item.key,
-											);
+						<TabsContent value={COMPLIANCE_SUB_TABS.BUSINESS_DETAILS}>
+							<ComplianceSection
+								title="Business Activity"
+								icon={FileTextIcon}
+								fields={[
+									[
+										"Nature of Business",
+										getComplianceFieldValue(
+											complianceData.business_activity,
+											"nature_of_business",
+										),
+									],
+									[
+										"Description of Products/Services",
+										getComplianceFieldValue(
+											complianceData.business_activity,
+											"description_of_products_services",
+										),
+									],
+									[
+										"Expected Monthly Verification Volume",
+										getComplianceFieldValue(
+											complianceData.business_activity,
+											"expected_monthly_verification_volume",
+										),
+									],
+									[
+										"Main Geographies of Clients",
+										getComplianceFieldValue(
+											complianceData.business_activity,
+											"main_geographies_of_clients",
+										),
+									],
+									[
+										"Regulatory Licenses Held",
+										getComplianceFieldValue(
+											complianceData.business_activity,
+											"regulatory_licenses_held",
+										),
+									],
+								]}
+							/>
+							<ComplianceSection
+								title="Onboarding Questionnaire"
+								icon={ClipboardTextIcon}
+								fields={[
+									[
+										"Purpose of Account",
+										getComplianceFieldValue(
+											complianceData.onboarding_questionnaire,
+											"purpose_of_account",
+										),
+									],
+									[
+										"Target Clients",
+										getComplianceFieldValue(
+											complianceData.onboarding_questionnaire,
+											"target_clients",
+										),
+									],
+									[
+										"Average Client Transaction Size (EUR)",
+										getComplianceFieldValue(
+											complianceData.onboarding_questionnaire,
+											"average_client_transaction_size_eur",
+										),
+									],
+									[
+										"High-Risk Jurisdictions / FATF Exposure",
+										getComplianceFieldValue(
+											complianceData.onboarding_questionnaire,
+											"high_risk_jurisdictions_fatf_exposure",
+										),
+									],
+									[
+										"Main Banking / Payment Partners",
+										getComplianceFieldValue(
+											complianceData.onboarding_questionnaire,
+											"main_banking_payment_partners",
+										),
+									],
+									[
+										"AML/CTF Officer",
+										getComplianceFieldValue(
+											complianceData.onboarding_questionnaire,
+											"aml_ctf_officer",
+										),
+									],
+								]}
+							/>
+						</TabsContent>
 
-											return (
-												<div
-													key={item.key}
-													className="flex items-center gap-3 rounded-lg bg-muted/40 p-3"
-												>
-													{accepted ? (
-														<CheckCircleIcon className="size-5 shrink-0 text-emerald-600" />
-													) : (
-														<XCircleIcon className="size-5 shrink-0 text-red-600" />
-													)}
-													<span className="text-sm">{item.label}</span>
-												</div>
-											);
-										})}
-									</div>
+						<TabsContent value={COMPLIANCE_SUB_TABS.DOCUMENTS}>
+							<ComplianceDocumentsSection complianceData={complianceData} />
+						</TabsContent>
+
+						<TabsContent value={COMPLIANCE_SUB_TABS.COMPLIANCE_DECLARATIONS}>
+							{!hasComplianceDeclarations(complianceData) &&
+							!authorizedSignature ? (
+								<EmptyComplianceState message="Compliance declarations have not been completed" />
+							) : (
+								<div className="space-y-8">
+									{hasComplianceDeclarations(complianceData) ? (
+										<div className="space-y-4">
+											<div className="flex items-center gap-2">
+												<ShieldCheckIcon className="size-5 text-emerald-600" />
+												<h3 className="text-base font-semibold">
+													Compliance Declarations
+												</h3>
+											</div>
+											<div className="space-y-3">
+												{COMPLIANCE_DECLARATION_ITEMS.map((item) => {
+													const accepted = getComplianceDeclarationValue(
+														complianceData,
+														item.key,
+													);
+
+													return (
+														<div
+															key={item.key}
+															className="flex items-center gap-3 rounded-lg bg-muted/40 p-3"
+														>
+															{accepted ? (
+																<CheckCircleIcon className="size-5 shrink-0 text-emerald-600" />
+															) : (
+																<XCircleIcon className="size-5 shrink-0 text-red-600" />
+															)}
+															<span className="text-sm">{item.label}</span>
+														</div>
+													);
+												})}
+											</div>
+										</div>
+									) : null}
+
+									{authorizedSignature ? (
+										<ComplianceSection
+											title="Authorized Signatory"
+											icon={FileTextIcon}
+											fields={[
+												[
+													"Full Name",
+													getComplianceFieldValue(
+														authorizedSignature,
+														"full_name",
+													),
+												],
+												[
+													"Position Title",
+													getComplianceFieldValue(
+														authorizedSignature,
+														"position_title",
+													),
+												],
+												[
+													"Date",
+													getComplianceFieldValue(authorizedSignature, "date"),
+												],
+												[
+													"Signature",
+													getComplianceFieldValue(
+														authorizedSignature,
+														"signature",
+													),
+												],
+											]}
+										/>
+									) : null}
 								</div>
-							) : null}
-
-							{authorizedSignature ? (
-								<ComplianceSection
-									title="Authorized Signatory"
-									icon={FileTextIcon}
-									fields={[
-										[
-											"Full Name",
-											getComplianceFieldValue(
-												authorizedSignature,
-												"full_name",
-											),
-										],
-										[
-											"Position Title",
-											getComplianceFieldValue(
-												authorizedSignature,
-												"position_title",
-											),
-										],
-										[
-											"Date",
-											getComplianceFieldValue(authorizedSignature, "date"),
-										],
-										[
-											"Signature",
-											getComplianceFieldValue(
-												authorizedSignature,
-												"signature",
-											),
-										],
-									]}
-								/>
-							) : null}
-						</div>
-					)}
-				</TabsContent>
+							)}
+						</TabsContent>
 					</Tabs>
 				</CardContent>
 			</Card>
