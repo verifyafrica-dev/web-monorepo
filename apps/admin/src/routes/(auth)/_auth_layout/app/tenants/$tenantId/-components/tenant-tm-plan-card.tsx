@@ -2,7 +2,6 @@ import { getV2ErrorMessage } from "@verifyafrica/api-client/http/shared";
 import type {
 	TmAdminSubscriptionData,
 	TmPlan,
-	TmPlanHistoryEntry,
 } from "@verifyafrica/api-client/http/v2/transaction-monitoring/transaction-monitoring.types";
 import {
 	AlertDialog,
@@ -41,13 +40,26 @@ import {
 	SelectValue,
 } from "@verifyafrica/ui/components/ui/select";
 import { Skeleton } from "@verifyafrica/ui/components/ui/skeleton";
+import {
+	Table,
+	TableBody,
+	TableCell,
+	TableHead,
+	TableHeader,
+	TableRow,
+} from "@verifyafrica/ui/components/ui/table";
+import { TablePagination } from "@verifyafrica/ui/components/ui-extended/table-pagination";
+import { cn } from "@verifyafrica/ui/lib/utils";
 import { useState } from "react";
 import { toast } from "sonner";
 import {
 	useAssignTmPlanV2Mutation,
 	useRemoveTmPlanV2Mutation,
 	useTmAdminSubscriptionV2Query,
+	useTmPlanHistoryV2Query,
 } from "#/api/http/v2/transaction-monitoring/transaction-monitoring.hooks";
+
+const HISTORY_PAGE_SIZE = 10;
 
 function formatDate(iso: string) {
 	return new Date(iso).toLocaleDateString("en-GB", {
@@ -175,9 +187,7 @@ export function TenantTmPlanCard({
 						they are not on a plan.
 					</p>
 				)}
-				{query.data && query.data.history.length > 0 && (
-					<PlanHistory entries={query.data.history} />
-				)}
+				<PlanHistory key={tenantId} tenantId={tenantId} />
 			</CardContent>
 
 			<AlertDialog
@@ -227,26 +237,77 @@ export function TenantTmPlanCard({
 }
 
 /** What changed, when and by whom, for settling invoice questions. */
-function PlanHistory({ entries }: { entries: TmPlanHistoryEntry[] }) {
+function PlanHistory({ tenantId }: { tenantId: string }) {
+	const [page, setPage] = useState(1);
+	const query = useTmPlanHistoryV2Query(tenantId, {
+		page,
+		per_page: HISTORY_PAGE_SIZE,
+	});
+
+	if (query.isSuccess && query.data.count === 0) return null;
+
 	return (
-		<details className="mt-4 border-t pt-3 text-sm">
-			<summary className="cursor-pointer font-medium">Plan history</summary>
-			<ul className="mt-2 flex flex-col divide-y">
-				{entries.map((entry) => (
-					<li key={entry.id} className="flex flex-col gap-0.5 py-2">
-						<span>
-							{entry.label}: {entry.plan_name}
-						</span>
-						<span className="text-xs text-muted-foreground tabular-nums">
-							{formatDate(entry.created_at)} by {entry.by || "the system"} ·{" "}
-							{formatAmount(entry.monthly_price, entry.currency)} a month ·{" "}
-							{entry.used.toLocaleString("en-US")} scored ·{" "}
-							{formatDate(entry.period_start)} to {formatDate(entry.period_end)}
-						</span>
-					</li>
-				))}
-			</ul>
-		</details>
+		<section className="mt-6 flex flex-col gap-3">
+			<h3 className="text-sm font-semibold">Plan history</h3>
+			{query.isPending ? (
+				<Skeleton className="h-32 w-full" />
+			) : query.isError ? (
+				<p className="text-sm text-muted-foreground">
+					{getV2ErrorMessage(query.error, "Could not load the plan history.")}
+				</p>
+			) : (
+				<div className="overflow-hidden rounded-lg border">
+					<Table
+						className={cn(query.isPlaceholderData && "opacity-60")}
+						aria-busy={query.isPlaceholderData}
+					>
+						<TableHeader>
+							<TableRow className="hover:bg-transparent">
+								<TableHead className="pl-4 sm:pl-6">Date</TableHead>
+								<TableHead>Change</TableHead>
+								<TableHead>Plan</TableHead>
+								<TableHead className="text-right">Monthly price</TableHead>
+								<TableHead className="text-right">Scored</TableHead>
+								<TableHead>Period</TableHead>
+								<TableHead className="pr-4 sm:pr-6">By</TableHead>
+							</TableRow>
+						</TableHeader>
+						<TableBody>
+							{query.data.history.map((entry) => (
+								<TableRow key={entry.id}>
+									<TableCell className="pl-4 sm:pl-6">
+										{formatDate(entry.created_at)}
+									</TableCell>
+									<TableCell>{entry.label}</TableCell>
+									<TableCell className="font-medium">
+										{entry.plan_name}
+									</TableCell>
+									<TableCell className="text-right tabular-nums">
+										{formatAmount(entry.monthly_price, entry.currency)}
+									</TableCell>
+									<TableCell className="text-right tabular-nums">
+										{entry.used.toLocaleString("en-US")}
+									</TableCell>
+									<TableCell>
+										{formatDate(entry.period_start)} to{" "}
+										{formatDate(entry.period_end)}
+									</TableCell>
+									<TableCell className="pr-4 text-muted-foreground sm:pr-6">
+										{entry.by || "System"}
+									</TableCell>
+								</TableRow>
+							))}
+						</TableBody>
+					</Table>
+					<TablePagination
+						page={page}
+						pageSize={HISTORY_PAGE_SIZE}
+						total={query.data.count}
+						onPageChange={setPage}
+					/>
+				</div>
+			)}
+		</section>
 	);
 }
 

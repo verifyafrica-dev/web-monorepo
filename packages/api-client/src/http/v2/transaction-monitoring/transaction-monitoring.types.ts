@@ -398,11 +398,23 @@ export interface TmPlanHistoryEntry {
 	created_at: string;
 }
 
+export interface TmPlanHistoryQuery {
+	page?: number;
+	per_page?: number;
+}
+
+/** One page of a tenant's plan changes, newest first. */
+export interface TmPlanHistoryData {
+	count: number;
+	page: number;
+	per_page: number;
+	total_pages: number;
+	history: TmPlanHistoryEntry[];
+}
+
 export interface TmAdminSubscriptionData {
 	subscription: TmAdminSubscription | null;
 	plans: TmPlan[];
-	/** The latest 20 changes, newest first. */
-	history: TmPlanHistoryEntry[];
 	/** Per-score price without a plan; null means scoring stops when the plan ends. */
 	fallback_price: { amount: string; currency: string; source: string } | null;
 }
