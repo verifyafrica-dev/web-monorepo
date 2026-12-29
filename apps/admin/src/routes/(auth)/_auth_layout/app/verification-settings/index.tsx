@@ -23,6 +23,7 @@ import {
 	useAllVerificationPricesV2Query,
 	useBulkUpdateVerificationPricesV2Mutation,
 } from "#/api/http/v2/verifications/verifications.hooks";
+import { StickyTabsBar } from "#/components/sticky-tabs-bar";
 import {
 	GlobalCountriesTab,
 	ProductCountriesTab,
@@ -169,7 +170,7 @@ function VerificationSettingsPage() {
 			</div>
 
 			<Tabs value={tab} onValueChange={handleTabChange} className="min-w-0">
-				<div className="w-full min-w-0 overflow-x-auto no-scrollbar">
+				<StickyTabsBar activeTab={tab}>
 					<TabsList className="inline-flex h-auto w-max justify-start gap-2">
 						<TabsTrigger value="pricing" className="shrink-0 flex-none">
 							<CoinsIcon />
@@ -201,7 +202,7 @@ function VerificationSettingsPage() {
 							Product Variants
 						</TabsTrigger>
 					</TabsList>
-				</div>
+				</StickyTabsBar>
 
 				<TabsContent value="pricing">{pricingContent}</TabsContent>
 				<TabsContent value="global-countries">

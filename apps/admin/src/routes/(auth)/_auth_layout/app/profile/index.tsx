@@ -18,6 +18,7 @@ import {
 import { useEffect } from "react";
 import { z } from "zod";
 import { useMeV2Query } from "#/api/http/v2/users/users.hooks";
+import { StickyTabsBar } from "#/components/sticky-tabs-bar";
 import { useApiModeStore } from "#/stores/api-mode-store";
 import { ChangePasswordWithOtpTab } from "./-components/change-password-with-otp-tab";
 import { UpdateProfileTab } from "./-components/update-profile-tab";
@@ -72,8 +73,13 @@ function ProfilePage() {
 		);
 	}
 
+	const displayName =
+		[user?.first_name, user?.last_name].filter(Boolean).join(" ").trim() ||
+		user?.email ||
+		"";
+
 	return (
-		<Card className="mx-auto w-full max-w-3xl">
+		<Card className="mx-auto w-full max-w-3xl overflow-clip">
 			<CardHeader>
 				<CardTitle className="text-xl font-semibold">
 					Profile Settings
@@ -108,16 +114,22 @@ function ProfilePage() {
 						}}
 						className="flex w-full flex-col gap-6"
 					>
-						<TabsList>
-							<TabsTrigger value="profile">
-								<UserIcon />
-								Profile
-							</TabsTrigger>
-							<TabsTrigger value="password">
-								<ShieldCheckIcon />
-								Change Password
-							</TabsTrigger>
-						</TabsList>
+						<StickyTabsBar
+							activeTab={activeTab}
+							title={displayName}
+							className="-mx-(--card-spacing) bg-card px-(--card-spacing)"
+						>
+							<TabsList>
+								<TabsTrigger value="profile">
+									<UserIcon />
+									Profile
+								</TabsTrigger>
+								<TabsTrigger value="password">
+									<ShieldCheckIcon />
+									Change Password
+								</TabsTrigger>
+							</TabsList>
+						</StickyTabsBar>
 
 						<TabsContent value="profile">
 							<UpdateProfileTab

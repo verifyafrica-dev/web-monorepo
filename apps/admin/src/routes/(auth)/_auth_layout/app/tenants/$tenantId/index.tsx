@@ -29,6 +29,7 @@ import {
 	useUpdateTenantV2Mutation,
 } from "#/api/http/v2/tenants/tenants.hooks";
 import { useWalletBalanceV2Query } from "#/api/http/v2/wallet/wallet.hooks";
+import { StickyTabsBar } from "#/components/sticky-tabs-bar";
 import { ActivityLogsTab } from "./-components/activity-logs-tab";
 import { AddCreditsDialog } from "./-components/add-credits-dialog";
 import { AdvancedTab } from "./-components/advanced-tab";
@@ -246,7 +247,7 @@ function TenantDetailPage() {
 			/>
 
 			<Tabs value={tab} onValueChange={handleTabChange} className="min-w-0">
-				<div className="w-full min-w-0 overflow-x-auto no-scrollbar">
+				<StickyTabsBar activeTab={tab} title={tenant?.name ?? ""}>
 					<TabsList className="inline-flex h-auto w-max min-w-full justify-start gap-2">
 						{TAB_ITEMS.map(({ value, label, icon: Icon }) => (
 							<TabsTrigger
@@ -259,7 +260,7 @@ function TenantDetailPage() {
 							</TabsTrigger>
 						))}
 					</TabsList>
-				</div>
+				</StickyTabsBar>
 
 				<TabsContent value={TENANT_DETAIL_TABS.OVERVIEW}>
 					<OverviewTab

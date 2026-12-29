@@ -26,6 +26,7 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useUpdateTenantV2Mutation } from "#/api/http/v2/tenants/tenants.hooks";
+import { StickyTabsBar } from "#/components/sticky-tabs-bar";
 import { COMPLIANCE_SUB_TABS, type ComplianceSubTab } from "../-constants";
 import {
 	COMPLIANCE_DECLARATION_ITEMS,
@@ -172,7 +173,7 @@ export function ComplianceTab({
 
 	return (
 		<>
-			<Card>
+			<Card className="overflow-clip">
 				<CardHeader className="gap-4 border-b">
 					<div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
 						<div className="space-y-1">
@@ -224,8 +225,12 @@ export function ComplianceTab({
 						onValueChange={(value) => onSubTabChange(value as ComplianceSubTab)}
 						className="min-w-0"
 					>
-						<div className="w-full min-w-0 overflow-x-auto no-scrollbar">
-							<TabsList className="mb-6 inline-flex h-auto w-max min-w-full justify-start gap-2">
+						<StickyTabsBar
+							activeTab={activeSubTab}
+							nested
+							className="-mx-(--card-spacing) mb-4 bg-card px-(--card-spacing)"
+						>
+							<TabsList className="inline-flex h-auto w-max min-w-full justify-start gap-2">
 								{!isApproved ? (
 									<TabsTrigger
 										value={COMPLIANCE_SUB_TABS.REVIEW}
@@ -271,7 +276,7 @@ export function ComplianceTab({
 									Compliance Declarations
 								</TabsTrigger>
 							</TabsList>
-						</div>
+						</StickyTabsBar>
 
 						{!isApproved ? (
 							<TabsContent value={COMPLIANCE_SUB_TABS.REVIEW}>

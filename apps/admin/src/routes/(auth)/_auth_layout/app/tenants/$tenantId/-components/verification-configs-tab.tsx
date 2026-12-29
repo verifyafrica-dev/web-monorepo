@@ -23,6 +23,7 @@ import { createSkeletonKeys } from "@verifyafrica/ui/lib/skeleton-keys";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useUpdateTenantVerificationConfigsV2Mutation } from "#/api/http/v2/tenants/tenants.hooks";
+import { StickyTabsBar } from "#/components/sticky-tabs-bar";
 import {
 	VERIFICATION_PROVIDER_TABS,
 	type VerificationProviderTab,
@@ -104,7 +105,7 @@ export function VerificationConfigsTab({
 	};
 
 	return (
-		<Card>
+		<Card className="overflow-clip">
 			<CardHeader className="gap-4 border-b">
 				<div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
 					<div className="space-y-3">
@@ -135,14 +136,20 @@ export function VerificationConfigsTab({
 						setActiveProvider(value as VerificationProviderTab)
 					}
 				>
-					<TabsList className="mb-6 w-full justify-start">
-						<TabsTrigger value={VERIFICATION_PROVIDER_TABS.SHUFTI}>
-							Shufti Verifications
-						</TabsTrigger>
-						<TabsTrigger value={VERIFICATION_PROVIDER_TABS.KORAPAY}>
-							Korapay Verifications
-						</TabsTrigger>
-					</TabsList>
+					<StickyTabsBar
+						activeTab={activeProvider}
+						nested
+						className="-mx-(--card-spacing) mb-4 bg-card px-(--card-spacing)"
+					>
+						<TabsList className="w-max min-w-full justify-start">
+							<TabsTrigger value={VERIFICATION_PROVIDER_TABS.SHUFTI}>
+								Shufti Verifications
+							</TabsTrigger>
+							<TabsTrigger value={VERIFICATION_PROVIDER_TABS.KORAPAY}>
+								Korapay Verifications
+							</TabsTrigger>
+						</TabsList>
+					</StickyTabsBar>
 
 					{(
 						Object.values(

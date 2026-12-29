@@ -34,6 +34,7 @@ import {
 	usePresenceActiveTenantsQuery,
 	usePresenceActiveUsersQuery,
 } from "#/api/http/v2/presence/presence.hooks";
+import { StickyTabsBar } from "#/components/sticky-tabs-bar";
 import { formatTenantDate } from "../tenants/-data";
 
 const activeSearchSchema = z.object({
@@ -150,16 +151,18 @@ function ActivePresencePage() {
 					});
 				}}
 			>
-				<TabsList>
-					<TabsTrigger value="users" className="gap-2">
-						<UsersIcon className="size-4" />
-						Users
-					</TabsTrigger>
-					<TabsTrigger value="tenants" className="gap-2">
-						<BuildingsIcon className="size-4" />
-						Tenants
-					</TabsTrigger>
-				</TabsList>
+				<StickyTabsBar activeTab={tab}>
+					<TabsList>
+						<TabsTrigger value="users" className="gap-2">
+							<UsersIcon className="size-4" />
+							Users
+						</TabsTrigger>
+						<TabsTrigger value="tenants" className="gap-2">
+							<BuildingsIcon className="size-4" />
+							Tenants
+						</TabsTrigger>
+					</TabsList>
+				</StickyTabsBar>
 
 				<TabsContent value="users" className="mt-4">
 					<ActiveUsersTable
