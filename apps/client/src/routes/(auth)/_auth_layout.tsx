@@ -195,13 +195,17 @@ function AuthLayout() {
 			<AppSidebar />
 			<SidebarInset className="min-w-0">
 				<TestModeBanner />
-				<header className="flex min-h-14 items-center gap-2 border-b px-4 justify-between">
+				{/* Fixed height: StickyTabsBar pins directly below this header. */}
+				<header
+					data-slot="app-header"
+					className="sticky top-0 z-9 flex h-14 shrink-0 items-center gap-2 border-b bg-background px-4 justify-between"
+				>
 					<SidebarTrigger />
 					<Popover>
 						<PopoverTrigger asChild>
 							<button
 								type="button"
-								className="flex items-center gap-4 rounded-lg text-left outline-none transition-opacity hover:opacity-80 focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
+								className="flex min-w-0 items-center gap-4 rounded-lg text-left outline-none transition-opacity hover:opacity-80 focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
 							>
 								<Avatar>
 									{user?.avatar_url ? (
@@ -209,9 +213,11 @@ function AuthLayout() {
 									) : null}
 									<AvatarFallback>{initials}</AvatarFallback>
 								</Avatar>
-								<div>
-									<p className="text-sm font-semibold">{displayName}</p>
-									<p className="text-sm font-medium text-muted-foreground">
+								<div className="min-w-0">
+									<p className="truncate text-sm font-semibold">
+										{displayName}
+									</p>
+									<p className="truncate text-sm font-medium text-muted-foreground">
 										{user?.email}
 									</p>
 								</div>
@@ -244,7 +250,8 @@ function AuthLayout() {
 						</PopoverContent>
 					</Popover>
 				</header>
-				<div className="flex min-w-0 flex-1 flex-col p-4">
+				{/* Isolated so nothing in the page can sit on top of the header. */}
+				<div className="isolate flex min-w-0 flex-1 flex-col p-4">
 					<Outlet />
 				</div>
 			</SidebarInset>

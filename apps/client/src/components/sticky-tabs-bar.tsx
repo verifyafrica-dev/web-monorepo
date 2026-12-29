@@ -3,7 +3,7 @@ import { cn } from "@verifyafrica/ui/lib/utils";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
 /**
- * Keeps a `TabsList` pinned to the top of the page while its tab content scrolls.
+ * Keeps a `TabsList` pinned below the app header while its tab content scrolls.
  * Render it as the first child of `Tabs`, above the `TabsContent` panels.
  *
  * Any ancestor card must use `overflow-clip` instead of `overflow-hidden`,
@@ -97,8 +97,8 @@ export function StickyTabsBar({
 				data-slot="sticky-tabs-bar"
 				className={cn(
 					"sticky -mx-4 -mb-2 min-w-0 border-b border-transparent bg-background px-4 pb-2 transition-[border-color,box-shadow]",
-					// Below the sidebar (z-10) and popovers and dialogs (z-50).
-					nested ? "top-17 z-8" : "top-0 z-9",
+					// Above raised form controls (z-10, z-20). `top-14` is the app header height.
+					nested ? "top-31 z-29" : "top-14 z-30",
 					gapClassName,
 					hasTitle ? "h-17" : "pt-2",
 					isPinned && "border-border shadow-sm",

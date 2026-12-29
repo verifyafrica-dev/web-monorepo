@@ -204,6 +204,11 @@ body {
   }
 }
 
+/* Keep anything scrolled into view clear of the pinned app header. */
+html:has([data-slot="app-header"]) {
+  scroll-padding-top: 3.5rem;
+}
+
 /* Keep focused fields clear of the pinned tabs bar when tabbing backwards. */
 [data-slot="sticky-tabs-bar"] ~ [data-slot="tabs-content"] :focus:not([role="tab"]) {
   scroll-margin-top: 8.5rem;
