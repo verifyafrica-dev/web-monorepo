@@ -1,4 +1,5 @@
 import type {
+	TmCase,
 	TmCasePriority,
 	TmCaseStatus,
 	TmCreateCasePayload,
@@ -236,6 +237,89 @@ export const CASE_PRIORITY_BADGE_CLASS: Record<TmCasePriority, string> = {
 
 export function formatCaseStatus(status: string) {
 	return status === "sar_filed" ? "SAR filed" : titleCase(status);
+}
+
+interface CaseFlowAction {
+	label: string;
+	/** A status to move to, or the reports section of the case. */
+	to: TmCaseStatus | "reports";
+}
+
+const CASE_FLOW: Record<
+	TmCaseStatus,
+	{ current: number; description: string; actions: CaseFlowAction[] }
+> = {
+	open: {
+		current: 0,
+		description: "Nobody has started on this case yet.",
+		actions: [
+			{ label: "Start investigating", to: "investigating" },
+			{ label: "Escalate", to: "escalated" },
+			{ label: "Close case", to: "closed" },
+		],
+	},
+	investigating: {
+		current: 1,
+		description:
+			"Decide whether the activity is suspicious. Report it if it is, escalate it for a second opinion, or close the case if it isn't.",
+		actions: [
+			{ label: "Go to reports", to: "reports" },
+			{ label: "Escalate", to: "escalated" },
+			{ label: "Close case", to: "closed" },
+		],
+	},
+	escalated: {
+		current: 1,
+		description:
+			"Waiting for a senior decision. Report the activity if it is suspicious, or close the case if it isn't.",
+		actions: [
+			{ label: "Go to reports", to: "reports" },
+			{ label: "Return to investigating", to: "investigating" },
+			{ label: "Close case", to: "closed" },
+		],
+	},
+	closed: {
+		current: 2,
+		description: "Closed. Reopen it if something new comes up.",
+		actions: [{ label: "Reopen case", to: "investigating" }],
+	},
+	sar_filed: {
+		current: 2,
+		description:
+			"A report was filed with the regulator. This case is finished.",
+		actions: [],
+	},
+};
+
+/** How a case's status reads to an analyst. Only offers moves the backend will accept. */
+export function getCaseFlow(
+	item: Pick<TmCase, "status" | "allowed_next_statuses">,
+	hasFiledReport: boolean,
+) {
+	const flow = CASE_FLOW[item.status];
+	const canFinish =
+		hasFiledReport && item.allowed_next_statuses.includes("sar_filed");
+	const actions = flow.actions.filter(
+		({ to }) => to === "reports" || item.allowed_next_statuses.includes(to),
+	);
+	return {
+		steps: [
+			"Open",
+			item.status === "escalated" ? "Escalated" : "Investigating",
+			flow.current === 2 ? formatCaseStatus(item.status) : "Resolved",
+		],
+		current: flow.current,
+		isResolved: flow.current === 2,
+		description: canFinish
+			? "A report has been filed with the regulator, so this case can be finished."
+			: flow.description,
+		actions: canFinish
+			? [
+					{ label: "Finish as SAR filed", to: "sar_filed" as const },
+					...actions.filter(({ to }) => to !== "reports"),
+				]
+			: actions,
+	};
 }
 
 export const REPORT_STATUS_BADGE_CLASS: Record<TmReportStatus, string> = {

@@ -5,6 +5,7 @@ import {
 	clampPage,
 	EMPTY_CASE_FORM,
 	formatReportAction,
+	getCaseFlow,
 	isValidAssignee,
 	mergeTmSearchParams,
 	resolveIndustryOptions,
@@ -123,5 +124,48 @@ describe("formatReportAction", () => {
 	it("labels moving a report between draft and ready", () => {
 		expect(formatReportAction("ready")).toBe("Mark ready");
 		expect(formatReportAction("draft")).toBe("Move to Draft");
+	});
+});
+
+describe("getCaseFlow", () => {
+	const targets = (flow: ReturnType<typeof getCaseFlow>) =>
+		flow.actions.map((action) => action.to);
+
+	it("only offers moves the backend allows", () => {
+		const flow = getCaseFlow(
+			{ status: "open", allowed_next_statuses: ["investigating"] },
+			false,
+		);
+		expect(targets(flow)).toEqual(["investigating"]);
+	});
+
+	it("points to reports until one is filed, then offers to finish", () => {
+		const item = {
+			status: "escalated" as const,
+			allowed_next_statuses: [
+				"closed" as const,
+				"investigating" as const,
+				"sar_filed" as const,
+			],
+		};
+		expect(targets(getCaseFlow(item, false))).toEqual([
+			"reports",
+			"investigating",
+			"closed",
+		]);
+		expect(targets(getCaseFlow(item, true))).toEqual([
+			"sar_filed",
+			"investigating",
+			"closed",
+		]);
+	});
+
+	it("shows how a finished case ended", () => {
+		const flow = getCaseFlow(
+			{ status: "sar_filed", allowed_next_statuses: [] },
+			true,
+		);
+		expect(flow.steps[flow.current]).toBe("SAR filed");
+		expect(flow.actions).toEqual([]);
 	});
 });

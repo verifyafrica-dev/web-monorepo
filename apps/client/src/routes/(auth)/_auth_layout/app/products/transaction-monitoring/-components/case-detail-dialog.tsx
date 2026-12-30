@@ -26,7 +26,7 @@ import {
 } from "@verifyafrica/ui/components/ui/select";
 import { Textarea } from "@verifyafrica/ui/components/ui/textarea";
 import { cn } from "@verifyafrica/ui/lib/utils";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 import {
 	useTmCaseV2Query,
@@ -44,6 +44,7 @@ import {
 	VERDICT_BADGE_CLASS,
 } from "../-data";
 import { CaseReports } from "./case-reports";
+import { CaseStatusFlow } from "./case-status-flow";
 import { toastUpdated } from "./sync-toast";
 
 interface CaseDetailDialogProps {
@@ -60,7 +61,7 @@ export function CaseDetailDialog({
 }: CaseDetailDialogProps) {
 	return (
 		<Dialog open={item !== null} onOpenChange={(open) => !open && onClose()}>
-			<DialogContent className="max-w-2xl">
+			<DialogContent className="sm:max-w-3xl">
 				{item && (
 					<CaseDetailBody
 						key={item.case_id}
@@ -94,6 +95,15 @@ function CaseDetailBody({
 	const priority = priorityEdit ?? item.priority;
 	const assignee = assigneeEdit ?? item.assignee ?? "";
 	const summary = summaryEdit ?? item.summary ?? "";
+	const triggeredRules = new Set(
+		caseQuery.data?.transactions?.flatMap((entry) =>
+			entry.reasons.map((reason) => reason.signal),
+		),
+	);
+	const isAutomaticSummary =
+		summary !== "" &&
+		summary.split("; ").every((rule) => triggeredRules.has(rule));
+	const reportsRef = useRef<HTMLDivElement>(null);
 	const [newTransactionId, setNewTransactionId] = useState("");
 	const [hasFiledReport, setHasFiledReport] = useState(false);
 
@@ -144,10 +154,25 @@ function CaseDetailBody({
 		);
 	}
 
+	function handleGoToReports() {
+		reportsRef.current?.scrollIntoView({ behavior: "smooth" });
+		// It may already be in view, so point it out as well.
+		reportsRef.current?.animate(
+			[
+				{ backgroundColor: "var(--accent)" },
+				{ backgroundColor: "transparent" },
+			],
+			{ duration: 1500, easing: "ease-out" },
+		);
+	}
+
 	return (
 		<>
-			<DialogHeader>
-				<DialogTitle>{item.title}</DialogTitle>
+			{/* Room on the right for the close button. */}
+			<DialogHeader className="pr-10">
+				<DialogTitle className="leading-snug break-words">
+					{item.title}
+				</DialogTitle>
 				<DialogDescription className="flex flex-wrap items-center gap-2">
 					<Badge
 						variant="outline"
@@ -155,11 +180,17 @@ function CaseDetailBody({
 					>
 						{formatCaseStatus(item.status)}
 					</Badge>
+					<Badge
+						variant="outline"
+						className={cn(CASE_PRIORITY_BADGE_CLASS[item.priority])}
+					>
+						{titleCase(item.priority)} priority
+					</Badge>
 					<span className="font-mono text-xs">{item.case_id}</span>
 				</DialogDescription>
 			</DialogHeader>
 
-			<div className="flex max-h-[65vh] flex-col gap-6 overflow-y-auto px-0.5 text-sm">
+			<div className="flex max-h-[70dvh] flex-col gap-6 overflow-y-auto px-0.5 text-sm">
 				<dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
 					<Field label="Amount at risk">
 						{formatAmount(item.amount_at_risk)}
@@ -169,40 +200,13 @@ function CaseDetailBody({
 					<Field label="Opened">{formatDateTime(item.created_at)}</Field>
 				</dl>
 
-				<section className="flex flex-col gap-3">
-					<h3 className="text-sm font-semibold">Status</h3>
-					{item.allowed_next_statuses.length > 0 ? (
-						<div className="flex flex-wrap items-center gap-2">
-							{/* Only transitions the backend will accept. */}
-							{item.allowed_next_statuses.map((status) => (
-								<Button
-									key={status}
-									type="button"
-									size="sm"
-									variant="outline"
-									disabled={
-										updateMutation.isPending ||
-										(status === "sar_filed" && !hasFiledReport)
-									}
-									onClick={() => handleStatus(status)}
-								>
-									Move to {formatCaseStatus(status)}
-								</Button>
-							))}
-						</div>
-					) : (
-						<p className="text-xs text-muted-foreground">
-							No further status changes are available.
-						</p>
-					)}
-					{item.allowed_next_statuses.includes("sar_filed") && (
-						<p className="text-xs text-muted-foreground">
-							{hasFiledReport
-								? "A report is filed, so this case can be marked SAR filed."
-								: "SAR filed becomes available once a report below has been filed with the regulator."}
-						</p>
-					)}
-				</section>
+				<CaseStatusFlow
+					item={item}
+					hasFiledReport={hasFiledReport}
+					isPending={updateMutation.isPending}
+					onMove={handleStatus}
+					onGoToReports={handleGoToReports}
+				/>
 
 				<section className="flex flex-col gap-4">
 					<h3 className="text-sm font-semibold">Details</h3>
@@ -224,15 +228,6 @@ function CaseDetailBody({
 									))}
 								</SelectContent>
 							</Select>
-							<Badge
-								variant="outline"
-								className={cn(
-									"w-fit",
-									CASE_PRIORITY_BADGE_CLASS[item.priority],
-								)}
-							>
-								Current: {titleCase(item.priority)}
-							</Badge>
 						</div>
 						<div className="flex flex-col gap-2">
 							<Label htmlFor="tm-case-edit-assignee">Assignee email</Label>
@@ -258,8 +253,17 @@ function CaseDetailBody({
 							id="tm-case-edit-summary"
 							rows={3}
 							value={summary}
+							aria-describedby="tm-case-edit-summary-hint"
 							onChange={(event) => setSummary(event.target.value)}
 						/>
+						<p
+							id="tm-case-edit-summary-hint"
+							className="text-xs text-muted-foreground"
+						>
+							{isAutomaticSummary
+								? "Filled in automatically from the rules this case's transactions triggered. Edit it to add your own notes."
+								: "Your team's notes on what happened and why it matters."}
+						</p>
 					</div>
 
 					<div className="flex flex-col gap-2">
@@ -333,11 +337,13 @@ function CaseDetailBody({
 					</div>
 				</section>
 
-				<CaseReports
-					tenantId={tenantId}
-					caseId={item.case_id}
-					onFiledChange={setHasFiledReport}
-				/>
+				<div ref={reportsRef} className="rounded-lg">
+					<CaseReports
+						tenantId={tenantId}
+						caseId={item.case_id}
+						onFiledChange={setHasFiledReport}
+					/>
+				</div>
 			</div>
 		</>
 	);
