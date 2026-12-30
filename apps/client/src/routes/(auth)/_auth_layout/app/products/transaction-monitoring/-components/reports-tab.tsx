@@ -1,4 +1,5 @@
 import { PlusIcon } from "@phosphor-icons/react";
+import { Link } from "@tanstack/react-router";
 import { getV2ErrorMessage } from "@verifyafrica/api-client/http/shared";
 import {
 	TM_REPORT_STATUSES,
@@ -42,10 +43,12 @@ import { useState } from "react";
 import { toast } from "sonner";
 import {
 	useCreateTmReportV2Mutation,
+	useTmCaseV2Query,
 	useTmReportListV2Query,
 	useTmReportV2Query,
 } from "#/api/http/v2/transaction-monitoring/transaction-monitoring.hooks";
 import {
+	CASE_STATUS_BADGE_CLASS,
 	clampPage,
 	formatDateTime,
 	REPORT_STATUS_BADGE_CLASS,
@@ -300,10 +303,106 @@ function ReportDetail({
 					{report.subject ?? report.report_id}
 				</DialogDescription>
 			</DialogHeader>
-			<ul className="max-h-[65vh] overflow-y-auto px-0.5">
-				<ReportCard tenantId={tenantId} report={report} />
-			</ul>
+			<div className="flex max-h-[65vh] flex-col gap-4 overflow-y-auto px-0.5">
+				<ReportSource tenantId={tenantId} report={report} />
+				<ul>
+					<ReportCard tenantId={tenantId} report={report} />
+				</ul>
+			</div>
 		</>
+	);
+}
+
+/** The case and transactions a report is about, each linking to its own details. */
+function ReportSource({
+	tenantId,
+	report,
+}: {
+	tenantId: string;
+	report: TmReport;
+}) {
+	const caseId = report.case_id;
+	const caseQuery = useTmCaseV2Query(tenantId, caseId ?? undefined);
+	const reportedCase = caseQuery.data;
+	// A report drafted from a case takes its transactions from the case.
+	const transactionIds = report.transaction_id
+		? [report.transaction_id]
+		: (reportedCase?.transaction_ids ?? []);
+	const isLoading = Boolean(caseId) && caseQuery.isPending;
+
+	return (
+		<dl className="grid gap-4 rounded-lg border bg-muted/30 p-3 text-sm sm:grid-cols-2">
+			<div className="flex min-w-0 flex-col gap-1">
+				<dt className="text-xs text-muted-foreground">Case</dt>
+				<dd className="flex flex-col items-start gap-1">
+					{isLoading ? (
+						<Skeleton className="h-5 w-full" />
+					) : caseId ? (
+						<>
+							<SourceLink tab="cases" id={caseId}>
+								{reportedCase?.title ?? caseId}
+							</SourceLink>
+							{reportedCase && (
+								<Badge
+									variant="outline"
+									className={CASE_STATUS_BADGE_CLASS[reportedCase.status]}
+								>
+									{titleCase(reportedCase.status)}
+								</Badge>
+							)}
+						</>
+					) : (
+						"Not linked to a case"
+					)}
+				</dd>
+			</div>
+			<div className="flex min-w-0 flex-col gap-1">
+				<dt className="text-xs text-muted-foreground">
+					{transactionIds.length > 1
+						? `Transaction IDs (${transactionIds.length})`
+						: "Transaction ID"}
+				</dt>
+				{isLoading ? (
+					<dd>
+						<Skeleton className="h-5 w-full" />
+					</dd>
+				) : transactionIds.length > 0 ? (
+					<dd className="flex max-h-32 flex-col items-start gap-1 overflow-y-auto">
+						{transactionIds.map((id) => (
+							<SourceLink key={id} tab="scores" id={id}>
+								<span className="font-mono text-xs">{id}</span>
+							</SourceLink>
+						))}
+					</dd>
+				) : (
+					<dd>
+						{caseQuery.isError
+							? "Could not be loaded"
+							: "No transaction linked"}
+					</dd>
+				)}
+			</div>
+		</dl>
+	);
+}
+
+function SourceLink({
+	tab,
+	id,
+	children,
+}: {
+	tab: "cases" | "scores";
+	id: string;
+	children: React.ReactNode;
+}) {
+	return (
+		<Link
+			to="/app/products/transaction-monitoring"
+			search={{ tab, id }}
+			className="break-all font-medium text-primary underline underline-offset-4"
+		>
+			{children}
+		</Link>
 	);
 }
 
