@@ -37,6 +37,7 @@ import {
 	MAX_CASE_TITLE_LENGTH,
 	titleCase,
 } from "../-data";
+import { TransactionPicker } from "./transaction-picker";
 
 const NO_MONITOR = "none";
 
@@ -209,6 +210,12 @@ export function CreateCaseDialog({
 							)}
 						</div>
 					</div>
+
+					<TransactionPicker
+						tenantId={tenantId}
+						selected={form.transactionIds}
+						onChange={(ids) => update("transactionIds", ids)}
+					/>
 
 					<div className="flex flex-col gap-2">
 						<Label htmlFor="tm-case-assignee">Assignee email (optional)</Label>

@@ -369,6 +369,7 @@ export interface CaseFormState {
 	amount: string;
 	assignee: string;
 	summary: string;
+	transactionIds: string[];
 }
 
 export const EMPTY_CASE_FORM: CaseFormState = {
@@ -379,6 +380,7 @@ export const EMPTY_CASE_FORM: CaseFormState = {
 	amount: "",
 	assignee: "",
 	summary: "",
+	transactionIds: [],
 };
 
 export const MAX_CASE_TITLE_LENGTH = 255;
@@ -402,6 +404,7 @@ export const CaseFormSchema = z.object({
 		),
 	assignee: z.union([z.literal(""), z.email("Enter a valid email")]),
 	summary: z.string(),
+	transactionIds: z.array(z.string()),
 });
 
 /** Only sends the optional fields the user actually filled in. */
@@ -420,6 +423,9 @@ export function buildCreateCasePayload(
 		...(amount ? { amount_at_risk: Number(amount) } : {}),
 		...(assignee ? { assignee } : {}),
 		...(summary ? { summary } : {}),
+		...(form.transactionIds.length > 0
+			? { transaction_ids: form.transactionIds }
+			: {}),
 	};
 }
 

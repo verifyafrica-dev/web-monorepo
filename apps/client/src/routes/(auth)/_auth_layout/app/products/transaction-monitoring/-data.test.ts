@@ -52,6 +52,7 @@ describe("buildCreateCasePayload", () => {
 				amount: "900000.50",
 				assignee: "analyst@example.com",
 				summary: "Several rapid transfers",
+				transactionIds: ["tx-1", "tx-2"],
 			}),
 		).toEqual({
 			title: "Mule ring",
@@ -61,6 +62,7 @@ describe("buildCreateCasePayload", () => {
 			amount_at_risk: 900000.5,
 			assignee: "analyst@example.com",
 			summary: "Several rapid transfers",
+			transaction_ids: ["tx-1", "tx-2"],
 		});
 	});
 });
