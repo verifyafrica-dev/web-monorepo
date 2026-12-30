@@ -1,6 +1,7 @@
 import {
 	ArrowLeftIcon,
 	ChartBarIcon,
+	FileTextIcon,
 	FlaskIcon,
 	FolderOpenIcon,
 	InfoIcon,
@@ -26,6 +27,7 @@ import { CasesTab } from "./-components/cases-tab";
 import { MonitorsTab } from "./-components/monitors-tab";
 import { OverviewTab } from "./-components/overview-tab";
 import { PlaygroundTab } from "./-components/playground-tab";
+import { ReportsTab } from "./-components/reports-tab";
 import { ScoresTab } from "./-components/scores-tab";
 import { TemplatesTab } from "./-components/templates-tab";
 import {
@@ -120,6 +122,10 @@ function TransactionMonitoringPage() {
 								<ListMagnifyingGlassIcon />
 								Cases
 							</TabsTrigger>
+							<TabsTrigger value="reports">
+								<FileTextIcon />
+								Reports
+							</TabsTrigger>
 							<TabsTrigger value="playground">
 								<FlaskIcon />
 								Test a score
@@ -150,6 +156,9 @@ function TransactionMonitoringPage() {
 					</TabsContent>
 					<TabsContent value="cases">
 						<CasesTab tenantId={tenantId} />
+					</TabsContent>
+					<TabsContent value="reports">
+						<ReportsTab tenantId={tenantId} />
 					</TabsContent>
 					<TabsContent value="playground">
 						<PlaygroundTab tenantId={tenantId} />

@@ -1,4 +1,4 @@
-import { FileTextIcon } from "@phosphor-icons/react";
+import { DownloadSimpleIcon, FileTextIcon } from "@phosphor-icons/react";
 import { getV2ErrorMessage } from "@verifyafrica/api-client/http/shared";
 import {
 	TM_REPORT_TYPES,
@@ -11,6 +11,7 @@ import {
 import { Badge } from "@verifyafrica/ui/components/ui/badge";
 import { Button } from "@verifyafrica/ui/components/ui/button";
 import { Checkbox } from "@verifyafrica/ui/components/ui/checkbox";
+import { Input } from "@verifyafrica/ui/components/ui/input";
 import { Label } from "@verifyafrica/ui/components/ui/label";
 import {
 	Select,
@@ -25,6 +26,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import {
 	useCreateTmReportV2Mutation,
+	useDownloadTmReportGoamlV2Mutation,
 	useTmReportsV2Query,
 	useTmReportV2Query,
 	useUpdateTmReportV2Mutation,
@@ -81,8 +83,8 @@ export function CaseReports({
 			<div className="flex flex-col gap-1">
 				<h3 className="text-sm font-semibold">Regulatory reports</h3>
 				<p className="text-xs text-muted-foreground">
-					Draft a report, complete its details and mark it ready. It changes to
-					Filed by itself once the filing with the regulator is confirmed.
+					Draft a report, complete its details and mark it ready. Then download
+					the goAML file and upload it to the regulator&apos;s portal.
 				</p>
 			</div>
 
@@ -133,7 +135,7 @@ export function CaseReports({
 	);
 }
 
-function ReportCard({
+export function ReportCard({
 	tenantId,
 	report,
 }: {
@@ -141,6 +143,7 @@ function ReportCard({
 	report: TmReport;
 }) {
 	const updateMutation = useUpdateTmReportV2Mutation(tenantId);
+	const downloadMutation = useDownloadTmReportGoamlV2Mutation(tenantId);
 	const isFiled = report.status === "filed";
 	const isSent = report.sent_to_autogon !== false;
 	const detailQuery = useTmReportV2Query(
@@ -154,10 +157,12 @@ function ReportCard({
 
 	// Null until edited, so values refreshed from the server show up.
 	const [narrativeEdit, setNarrative] = useState<string | null>(null);
+	const [preparedByEdit, setPreparedBy] = useState<string | null>(null);
 	const [offenceEdit, setOffence] = useState<string | null>(null);
 	const [categoryEdit, setCategory] = useState<string | null>(null);
 	const [indicatorsEdit, setIndicators] = useState<string[] | null>(null);
 	const narrative = narrativeEdit ?? report.narrative ?? "";
+	const preparedBy = preparedByEdit ?? report.prepared_by ?? "";
 	const offence = offenceEdit ?? goaml.predicate_offence ?? "";
 	const category = categoryEdit ?? goaml.str_category ?? "";
 	const savedIndicators = goaml.indicators ?? [];
@@ -165,6 +170,9 @@ function ReportCard({
 
 	const edits: TmUpdateReportPayload = {
 		...(narrative !== (report.narrative ?? "") ? { narrative } : {}),
+		...(preparedBy !== (report.prepared_by ?? "")
+			? { prepared_by: preparedBy }
+			: {}),
 		...(offence !== (goaml.predicate_offence ?? "")
 			? { predicate_offence: offence }
 			: {}),
@@ -187,6 +195,7 @@ function ReportCard({
 					// Keep the edits on screen when they did not reach Autogon.
 					if (result.upstream_sync?.status !== "failed") {
 						setNarrative(null);
+						setPreparedBy(null);
 						setOffence(null);
 						setCategory(null);
 						setIndicators(null);
@@ -198,6 +207,37 @@ function ReportCard({
 			},
 		);
 	}
+
+	function handleDownload() {
+		downloadMutation.mutate(report, {
+			onError: (error) =>
+				toast.error(
+					getV2ErrorMessage(error, "Failed to download the goAML file."),
+				),
+		});
+	}
+
+	// Why the file cannot be used yet, or null when it is good to go.
+	const downloadBlocker = !report.narrative?.trim()
+		? "Add a narrative and save it to download the file."
+		: isDirty
+			? "Save your changes to download the file."
+			: check && check.blocking.length > 0
+				? "Fix the problems listed above to download the file."
+				: null;
+	const downloadButton = (
+		<Button
+			type="button"
+			size="sm"
+			variant="outline"
+			className="w-fit"
+			disabled={downloadBlocker !== null || downloadMutation.isPending}
+			onClick={handleDownload}
+		>
+			<DownloadSimpleIcon />
+			{downloadMutation.isPending ? "Preparing…" : "Download goAML file"}
+		</Button>
+	);
 
 	function handleStatus(status: TmReportStatus) {
 		update({ ...edits, status }, `Report marked ${status}`);
@@ -228,9 +268,12 @@ function ReportCard({
 
 			{isFiled ? (
 				report.narrative && (
-					<p className="whitespace-pre-wrap text-xs text-muted-foreground">
-						{report.narrative}
-					</p>
+					<div className="flex flex-col gap-3">
+						<p className="whitespace-pre-wrap text-xs text-muted-foreground">
+							{report.narrative}
+						</p>
+						{downloadButton}
+					</div>
 				)
 			) : (
 				<div className="flex flex-col gap-3">
@@ -328,6 +371,14 @@ function ReportCard({
 						aria-label={`Narrative for ${report.type} report`}
 					/>
 
+					<Input
+						value={preparedBy}
+						maxLength={120}
+						onChange={(event) => setPreparedBy(event.target.value)}
+						placeholder="Prepared by"
+						aria-label={`${report.type} report prepared by`}
+					/>
+
 					<div className="flex flex-wrap gap-2">
 						{isDirty && (
 							<Button
@@ -354,9 +405,29 @@ function ReportCard({
 					</div>
 
 					{report.status === "ready" && (
-						<p className="text-xs text-muted-foreground">
-							Ready, but not filed with the regulator yet.
-						</p>
+						<div className="flex flex-col gap-2 rounded-md border p-3 text-xs">
+							<p className="font-medium">
+								Ready, but not filed with the regulator yet
+							</p>
+							<ol className="list-decimal space-y-1 pl-4 text-muted-foreground">
+								<li>Download the goAML file.</li>
+								<li>
+									Fill in your reporting entity ID and check the details. The
+									file leaves the ID blank.
+								</li>
+								<li>
+									Upload it to the {report.regulator ?? "regulator"}&apos;s
+									goAML portal.
+								</li>
+							</ol>
+							{downloadButton}
+							{downloadBlocker && (
+								<p className="text-muted-foreground">{downloadBlocker}</p>
+							)}
+							<p className="text-muted-foreground">
+								The status changes to Filed once the filing is confirmed.
+							</p>
+						</div>
 					)}
 				</div>
 			)}

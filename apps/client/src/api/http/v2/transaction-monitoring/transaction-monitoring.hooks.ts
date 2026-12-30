@@ -24,6 +24,8 @@ import type {
 	TmOutcomePayload,
 	TmReport,
 	TmReportDetail,
+	TmReportListData,
+	TmReportListQuery,
 	TmRuleTemplateListData,
 	TmScoreListData,
 	TmScoreListQuery,
@@ -72,6 +74,8 @@ export const TM_V2_QUERY_KEYS = {
 			tenantId,
 			caseId ?? "all",
 		] as const,
+	reportList: (tenantId: string, params: TmReportListQuery) =>
+		["transaction-monitoring-v2", "reports", "list", tenantId, params] as const,
 	report: (tenantId: string, reportId: string) =>
 		[
 			"transaction-monitoring-v2",
@@ -472,7 +476,7 @@ export const useTmReportsV2Query = (
 	caseId: string | undefined,
 	enabled = true,
 ) =>
-	useQuery<{ count: number; reports: TmReport[] }>({
+	useQuery<TmReportListData>({
 		queryKey: useOrganizationQueryKey(
 			TM_V2_QUERY_KEYS.reports(tenantId ?? "", caseId),
 		),
@@ -484,6 +488,26 @@ export const useTmReportsV2Query = (
 		},
 		enabled: enabled && Boolean(tenantId) && Boolean(caseId),
 		staleTime: TM_STALE_TIME,
+	});
+
+/** Every report the organization has drafted, on any case. */
+export const useTmReportListV2Query = (
+	tenantId: string,
+	params: TmReportListQuery,
+) =>
+	useQuery<TmReportListData>({
+		queryKey: useOrganizationQueryKey(
+			TM_V2_QUERY_KEYS.reportList(tenantId, params),
+		),
+		queryFn: () => TRANSACTION_MONITORING_V2_API.REPORTS(tenantId, params),
+		placeholderData: keepPreviousData,
+		staleTime: TM_STALE_TIME,
+	});
+
+export const useDownloadTmReportGoamlV2Mutation = (tenantId: string) =>
+	useMutation({
+		mutationFn: (report: TmReport) =>
+			TRANSACTION_MONITORING_V2_API.DOWNLOAD_REPORT_GOAML(tenantId, report),
 	});
 
 /** One report with its NFIU check and the goAML codes that can be chosen. */

@@ -22,6 +22,7 @@ export const TM_TABS = [
 	"monitors",
 	"scores",
 	"cases",
+	"reports",
 	"playground",
 ] as const;
 export type TmTab = (typeof TM_TABS)[number];

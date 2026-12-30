@@ -22,6 +22,8 @@ import type {
 	TmOutcomeResult,
 	TmReport,
 	TmReportDetail,
+	TmReportListData,
+	TmReportListQuery,
 	TmRuleTemplateListData,
 	TmScoreListData,
 	TmScoreListQuery,
@@ -67,6 +69,8 @@ const TM_V2_ENDPOINTS = {
 	reports: "/v2/transaction-monitoring/reports/",
 	report: (reportId: string) =>
 		`/v2/transaction-monitoring/reports/${reportId}/`,
+	reportGoaml: (reportId: string) =>
+		`/v2/transaction-monitoring/reports/${reportId}/goaml/`,
 	webhookEvents: "/v2/transaction-monitoring/webhook-events/",
 	retryWebhookEvent: (eventId: string) =>
 		`/v2/transaction-monitoring/webhook-events/${eventId}/retry/`,
@@ -247,14 +251,14 @@ export const TRANSACTION_MONITORING_V2_API = {
 
 	REPORTS: async (
 		tenantId: string,
-		params?: { case_id?: string },
-	): Promise<{ count: number; reports: TmReport[] }> =>
+		params?: TmReportListQuery,
+	): Promise<TmReportListData> =>
 		await $http
 			.get(TM_V2_ENDPOINTS.reports, {
 				...withTenantHeader(tenantId),
 				params,
 			})
-			.then((res) => unwrapV2Data<{ count: number; reports: TmReport[] }>(res)),
+			.then((res) => unwrapV2Data<TmReportListData>(res)),
 
 	CREATE_REPORT: async (
 		tenantId: string,
@@ -268,6 +272,30 @@ export const TRANSACTION_MONITORING_V2_API = {
 		await $http
 			.get(TM_V2_ENDPOINTS.report(reportId), withTenantHeader(tenantId))
 			.then((res) => unwrapV2Data<TmReportDetail>(res)),
+
+	/** Downloads the goAML XML file the regulator's portal takes. */
+	DOWNLOAD_REPORT_GOAML: async (
+		tenantId: string,
+		report: TmReport,
+	): Promise<void> => {
+		// No `responseType`, so an error still arrives as readable JSON.
+		const xml = await $http
+			.get(
+				TM_V2_ENDPOINTS.reportGoaml(report.report_id),
+				withTenantHeader(tenantId),
+			)
+			.then((res) => res.data as string);
+		const url = window.URL.createObjectURL(
+			new Blob([xml], { type: "application/xml" }),
+		);
+		const link = document.createElement("a");
+		link.href = url;
+		link.download = `goaml-${report.type.toLowerCase()}-${report.report_id}.xml`;
+		document.body.appendChild(link);
+		link.click();
+		link.remove();
+		window.URL.revokeObjectURL(url);
+	},
 
 	UPDATE_REPORT: async (
 		tenantId: string,

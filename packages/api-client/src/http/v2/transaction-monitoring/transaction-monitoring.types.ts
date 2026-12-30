@@ -579,6 +579,7 @@ export interface TmReport {
 	case_id: string | null;
 	transaction_id: string | null;
 	narrative: string | null;
+	prepared_by?: string | null;
 	goaml: {
 		predicate_offence?: string | null;
 		str_category?: string | null;
@@ -592,6 +593,22 @@ export interface TmReport {
 	updated_at?: string;
 	/** Only present on the response to an update. */
 	upstream_sync?: TmUpstreamSync;
+}
+
+export interface TmReportListQuery {
+	case_id?: string;
+	status?: TmReportStatus;
+	type?: TmReportType;
+	page?: number;
+	per_page?: number;
+}
+
+export interface TmReportListData {
+	count: number;
+	page: number;
+	per_page: number;
+	total_pages: number;
+	reports: TmReport[];
 }
 
 export interface TmGoamlOption {
@@ -612,6 +629,7 @@ export interface TmReportDetail extends TmReport {
 export interface TmUpdateReportPayload {
 	status?: TmReportStatus;
 	narrative?: string;
+	prepared_by?: string;
 	predicate_offence?: string;
 	str_category?: string;
 	indicators?: string[];
