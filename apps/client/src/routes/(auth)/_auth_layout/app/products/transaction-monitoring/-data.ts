@@ -29,10 +29,21 @@ export type TmTab = (typeof TM_TABS)[number];
 
 export const tmSearchSchema = z.object({
 	tab: z.enum(TM_TABS).optional(),
+	/** The case, report or transaction to open on that tab. */
+	id: z.string().max(100).optional().catch(undefined),
 });
 
 export type TmSearchParams = z.infer<typeof tmSearchSchema>;
 
+export function getTmItemUrl(
+	tab: "scores" | "cases" | "reports",
+	id: string,
+): string {
+	const query = new URLSearchParams({ tab, id });
+	return `${window.location.origin}/app/products/transaction-monitoring?${query}`;
+}
+
+/** Changing tab drops the linked item, which only means something on its own tab. */
 export function mergeTmSearchParams(
 	current: TmSearchParams,
 	patch: Partial<TmSearchParams>,

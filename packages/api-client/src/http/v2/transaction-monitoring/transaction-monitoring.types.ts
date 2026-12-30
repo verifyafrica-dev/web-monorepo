@@ -626,6 +626,49 @@ export interface TmReportDetail extends TmReport {
 	} | null;
 }
 
+export interface TmReportTransaction {
+	transaction_id: string;
+	date: string | null;
+	amount: number | null;
+	currency: string | null;
+	party: string | null;
+	party_name: string | null;
+	counterparty: string | null;
+	channel: string | null;
+	country: string | null;
+	score: number | null;
+	verdict: string | null;
+	reasons: string[];
+}
+
+/** Everything the printed copy of a report shows. */
+export interface TmReportDocument extends TmReport {
+	institution: {
+		name: string;
+		sector: string | null;
+		registration_number: string | null;
+	};
+	type_label: string;
+	offence: string | null;
+	category: string | null;
+	indicators: string[];
+	case: TmCase | null;
+	activity: {
+		from: string | null;
+		to: string | null;
+		transactions: number;
+		highest_score: number | null;
+		blocked: number;
+		under_review: number;
+		totals: { currency: string; amount: number; transactions: number }[];
+		channels: string[];
+		countries: string[];
+		reasons: { label: string; transactions: number }[];
+	};
+	transactions: TmReportTransaction[];
+	generated_at: string;
+}
+
 export interface TmUpdateReportPayload {
 	status?: TmReportStatus;
 	narrative?: string;

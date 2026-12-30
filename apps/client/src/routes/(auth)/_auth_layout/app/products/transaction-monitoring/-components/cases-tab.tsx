@@ -31,7 +31,10 @@ import { useDebouncedValue } from "@verifyafrica/ui/hooks/use-debounced-value";
 import { createSkeletonKeys } from "@verifyafrica/ui/lib/skeleton-keys";
 import { cn } from "@verifyafrica/ui/lib/utils";
 import { useState } from "react";
-import { useTmCasesV2Query } from "#/api/http/v2/transaction-monitoring/transaction-monitoring.hooks";
+import {
+	useTmCasesV2Query,
+	useTmCaseV2Query,
+} from "#/api/http/v2/transaction-monitoring/transaction-monitoring.hooks";
 import {
 	CASE_PRIORITY_BADGE_CLASS,
 	CASE_STATUS_BADGE_CLASS,
@@ -49,7 +52,16 @@ import { PaginationBar } from "./pagination-bar";
 
 const ALL = "all";
 
-export function CasesTab({ tenantId }: { tenantId: string }) {
+export function CasesTab({
+	tenantId,
+	linkedId,
+	onLinkClosed,
+}: {
+	tenantId: string;
+	/** Opened from a link, such as one in a downloaded report. */
+	linkedId?: string;
+	onLinkClosed: () => void;
+}) {
 	const [statusFilter, setStatusFilter] = useState<string>(ALL);
 	const [priorityFilter, setPriorityFilter] = useState<string>(ALL);
 	const [search, setSearch] = useState("");
@@ -57,6 +69,7 @@ export function CasesTab({ tenantId }: { tenantId: string }) {
 	const [page, setPage] = useState(1);
 	const [selectedCase, setSelectedCase] = useState<TmCase | null>(null);
 	const [isCreating, setIsCreating] = useState(false);
+	const linkedQuery = useTmCaseV2Query(tenantId, linkedId);
 
 	const casesQuery = useTmCasesV2Query(tenantId, {
 		page,
@@ -258,10 +271,19 @@ export function CasesTab({ tenantId }: { tenantId: string }) {
 				</CardContent>
 			</Card>
 
+			{linkedQuery.isError && (
+				<p className="text-sm text-destructive">
+					This case could not be opened. It may belong to another organization.
+				</p>
+			)}
+
 			<CaseDetailDialog
 				tenantId={tenantId}
-				item={selectedCase}
-				onClose={() => setSelectedCase(null)}
+				item={selectedCase ?? linkedQuery.data ?? null}
+				onClose={() => {
+					setSelectedCase(null);
+					onLinkClosed();
+				}}
 			/>
 
 			<CreateCaseDialog

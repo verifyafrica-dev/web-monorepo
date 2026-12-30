@@ -22,6 +22,7 @@ import type {
 	TmOutcomeResult,
 	TmReport,
 	TmReportDetail,
+	TmReportDocument,
 	TmReportListData,
 	TmReportListQuery,
 	TmRuleTemplateListData,
@@ -69,8 +70,8 @@ const TM_V2_ENDPOINTS = {
 	reports: "/v2/transaction-monitoring/reports/",
 	report: (reportId: string) =>
 		`/v2/transaction-monitoring/reports/${reportId}/`,
-	reportPdf: (reportId: string) =>
-		`/v2/transaction-monitoring/reports/${reportId}/pdf/`,
+	reportDocument: (reportId: string) =>
+		`/v2/transaction-monitoring/reports/${reportId}/document/`,
 	reportGoaml: (reportId: string) =>
 		`/v2/transaction-monitoring/reports/${reportId}/goaml/`,
 	webhookEvents: "/v2/transaction-monitoring/webhook-events/",
@@ -304,22 +305,14 @@ export const TRANSACTION_MONITORING_V2_API = {
 		);
 	},
 
-	/** Downloads a readable copy of the report. */
-	DOWNLOAD_REPORT_PDF: async (
+	/** Everything the printed copy of a report shows. */
+	REPORT_DOCUMENT: async (
 		tenantId: string,
-		report: TmReport,
-	): Promise<void> => {
-		const pdf = await $http
-			.get(TM_V2_ENDPOINTS.reportPdf(report.report_id), {
-				...withTenantHeader(tenantId),
-				responseType: "blob",
-			})
-			.then((res) => res.data as Blob);
-		saveFile(
-			pdf,
-			`${report.type.toLowerCase()}-report-${report.report_id}.pdf`,
-		);
-	},
+		reportId: string,
+	): Promise<TmReportDocument> =>
+		await $http
+			.get(TM_V2_ENDPOINTS.reportDocument(reportId), withTenantHeader(tenantId))
+			.then((res) => unwrapV2Data<TmReportDocument>(res)),
 
 	UPDATE_REPORT: async (
 		tenantId: string,

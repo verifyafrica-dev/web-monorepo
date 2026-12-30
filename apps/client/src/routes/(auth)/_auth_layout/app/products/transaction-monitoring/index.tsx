@@ -68,6 +68,13 @@ function TransactionMonitoringPage() {
 		});
 	}
 
+	const linkProps = {
+		linkedId: search.id,
+		onLinkClosed: () => {
+			if (search.id) goToTab(activeTab);
+		},
+	};
+
 	if (!product) return null;
 
 	return (
@@ -152,13 +159,13 @@ function TransactionMonitoringPage() {
 						/>
 					</TabsContent>
 					<TabsContent value="scores">
-						<ScoresTab tenantId={tenantId} />
+						<ScoresTab {...linkProps} tenantId={tenantId} />
 					</TabsContent>
 					<TabsContent value="cases">
-						<CasesTab tenantId={tenantId} />
+						<CasesTab {...linkProps} tenantId={tenantId} />
 					</TabsContent>
 					<TabsContent value="reports">
-						<ReportsTab tenantId={tenantId} />
+						<ReportsTab {...linkProps} tenantId={tenantId} />
 					</TabsContent>
 					<TabsContent value="playground">
 						<PlaygroundTab tenantId={tenantId} />

@@ -53,13 +53,23 @@ import { PaginationBar } from "./pagination-bar";
 
 const ALL = "all";
 
-export function ScoresTab({ tenantId }: { tenantId: string }) {
+export function ScoresTab({
+	tenantId,
+	linkedId,
+	onLinkClosed,
+}: {
+	tenantId: string;
+	/** Opened from a link, such as one in a downloaded report. */
+	linkedId?: string;
+	onLinkClosed: () => void;
+}) {
 	const [verdictFilter, setVerdictFilter] = useState<string>(ALL);
 	const [monitorFilter, setMonitorFilter] = useState<string>(ALL);
 	const [page, setPage] = useState(1);
 	const [selectedTransactionId, setSelectedTransactionId] = useState<
 		string | null
 	>(null);
+	const openTransactionId = selectedTransactionId ?? linkedId ?? null;
 
 	const monitorsQuery = useTmMonitorsV2Query(tenantId);
 	const monitors = monitorsQuery.data?.monitors ?? [];
@@ -236,15 +246,17 @@ export function ScoresTab({ tenantId }: { tenantId: string }) {
 
 			<ScoreDetailSheet
 				tenantId={tenantId}
-				transactionId={selectedTransactionId}
+				transactionId={openTransactionId}
 				// The list row is shown instantly while the detail request resolves.
 				initialScore={
-					scores.find(
-						(score) => score.transaction_id === selectedTransactionId,
-					) ?? null
+					scores.find((score) => score.transaction_id === openTransactionId) ??
+					null
 				}
 				monitorName={(monitorId) => monitorNames.get(monitorId) ?? "—"}
-				onClose={() => setSelectedTransactionId(null)}
+				onClose={() => {
+					setSelectedTransactionId(null);
+					onLinkClosed();
+				}}
 			/>
 		</div>
 	);

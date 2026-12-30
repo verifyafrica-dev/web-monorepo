@@ -8,6 +8,7 @@ import {
 	TM_REPORT_TYPES,
 	type TmGoamlOption,
 	type TmReport,
+	type TmReportDocument,
 	type TmReportStatus,
 	type TmReportType,
 	type TmUpdateReportPayload,
@@ -25,22 +26,26 @@ import {
 	SelectValue,
 } from "@verifyafrica/ui/components/ui/select";
 import { Textarea } from "@verifyafrica/ui/components/ui/textarea";
+import { useBrandedPdfDownload } from "@verifyafrica/ui/hooks/use-branded-pdf-download";
 import { cn } from "@verifyafrica/ui/lib/utils";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { toast } from "sonner";
 import {
 	useCreateTmReportV2Mutation,
 	useDownloadTmReportGoamlV2Mutation,
-	useDownloadTmReportPdfV2Mutation,
+	useTmReportDocumentV2Mutation,
 	useTmReportsV2Query,
 	useTmReportV2Query,
 	useUpdateTmReportV2Mutation,
 } from "#/api/http/v2/transaction-monitoring/transaction-monitoring.hooks";
 import {
 	formatReportAction,
+	getTmItemUrl,
 	REPORT_STATUS_BADGE_CLASS,
 	titleCase,
 } from "../-data";
+import { ReportDocument } from "./report-document";
 import { toastUpdated } from "./sync-toast";
 
 /**
@@ -149,7 +154,11 @@ export function ReportCard({
 }) {
 	const updateMutation = useUpdateTmReportV2Mutation(tenantId);
 	const downloadMutation = useDownloadTmReportGoamlV2Mutation(tenantId);
-	const pdfMutation = useDownloadTmReportPdfV2Mutation(tenantId);
+	const documentMutation = useTmReportDocumentV2Mutation(tenantId);
+	const documentRef = useRef<HTMLDivElement>(null);
+	const { downloadPdf } = useBrandedPdfDownload(documentRef);
+	const [printed, setPrinted] = useState<TmReportDocument | null>(null);
+	const isPreparingPdf = documentMutation.isPending || printed !== null;
 	const isFiled = report.status === "filed";
 	const isSent = report.sent_to_autogon !== false;
 	const detailQuery = useTmReportV2Query(
@@ -245,25 +254,41 @@ export function ReportCard({
 		</Button>
 	);
 
+	async function handleDownloadPdf() {
+		let document: TmReportDocument;
+		try {
+			document = await documentMutation.mutateAsync(report.report_id);
+		} catch (error) {
+			toast.error(getV2ErrorMessage(error, "Failed to download the PDF."));
+			return;
+		}
+		// The printed copy is only on the page while it is being turned into a PDF.
+		flushSync(() => setPrinted(document));
+		try {
+			await downloadPdf({
+				filename: `${report.type.toLowerCase()}-report-${report.report_id}.pdf`,
+				sourceUrl: getTmItemUrl("reports", report.report_id),
+			});
+		} finally {
+			setPrinted(null);
+		}
+	}
+
 	const pdfButton = isSent && (
-		<Button
-			type="button"
-			size="sm"
-			variant="outline"
-			disabled={isDirty || pdfMutation.isPending}
-			title={isDirty ? "Save your changes first" : undefined}
-			onClick={() =>
-				pdfMutation.mutate(report, {
-					onError: (error) =>
-						toast.error(
-							getV2ErrorMessage(error, "Failed to download the PDF."),
-						),
-				})
-			}
-		>
-			<FilePdfIcon />
-			{pdfMutation.isPending ? "Preparing…" : "Download PDF"}
-		</Button>
+		<>
+			<Button
+				type="button"
+				size="sm"
+				variant="outline"
+				disabled={isDirty || isPreparingPdf}
+				title={isDirty ? "Save your changes first" : undefined}
+				onClick={() => void handleDownloadPdf()}
+			>
+				<FilePdfIcon />
+				{isPreparingPdf ? "Preparing…" : "Download PDF"}
+			</Button>
+			{printed && <ReportDocument ref={documentRef} report={printed} />}
+		</>
 	);
 
 	function handleStatus(status: TmReportStatus) {

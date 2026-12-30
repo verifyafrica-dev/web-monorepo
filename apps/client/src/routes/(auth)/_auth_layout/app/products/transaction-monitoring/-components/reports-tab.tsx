@@ -58,12 +58,27 @@ import { PaginationBar } from "./pagination-bar";
 const ALL = "all";
 
 /** Every regulatory report the organization has drafted, whichever case it is on. */
-export function ReportsTab({ tenantId }: { tenantId: string }) {
+export function ReportsTab({
+	tenantId,
+	linkedId,
+	onLinkClosed,
+}: {
+	tenantId: string;
+	/** Opened from a link, such as one in a downloaded report. */
+	linkedId?: string;
+	onLinkClosed: () => void;
+}) {
 	const [statusFilter, setStatusFilter] = useState<string>(ALL);
 	const [typeFilter, setTypeFilter] = useState<string>(ALL);
 	const [page, setPage] = useState(1);
 	const [selected, setSelected] = useState<TmReport | null>(null);
 	const [isCreating, setIsCreating] = useState(false);
+	const linkedQuery = useTmReportV2Query(
+		tenantId,
+		linkedId ?? "",
+		Boolean(linkedId),
+	);
+	const openReport = selected ?? (linkedId ? linkedQuery.data : null) ?? null;
 
 	const reportsQuery = useTmReportListV2Query(tenantId, {
 		page,
@@ -229,16 +244,27 @@ export function ReportsTab({ tenantId }: { tenantId: string }) {
 				</CardContent>
 			</Card>
 
+			{linkedQuery.isError && (
+				<p className="text-sm text-destructive">
+					This report could not be opened. It may belong to another
+					organization.
+				</p>
+			)}
+
 			<Dialog
-				open={selected !== null}
-				onOpenChange={(open) => !open && setSelected(null)}
+				open={openReport !== null}
+				onOpenChange={(open) => {
+					if (open) return;
+					setSelected(null);
+					onLinkClosed();
+				}}
 			>
 				<DialogContent className="max-w-2xl">
-					{selected && (
+					{openReport && (
 						<ReportDetail
-							key={selected.report_id}
+							key={openReport.report_id}
 							tenantId={tenantId}
-							listItem={selected}
+							listItem={openReport}
 						/>
 					)}
 				</DialogContent>
