@@ -83,9 +83,13 @@ function CaseDetailBody({
 	const updateMutation = useUpdateTmCaseV2Mutation(tenantId);
 	const item = caseQuery.data ?? listItem;
 
-	const [priority, setPriority] = useState<TmCasePriority>(listItem.priority);
-	const [assignee, setAssignee] = useState(listItem.assignee ?? "");
-	const [summary, setSummary] = useState(listItem.summary ?? "");
+	// Null until edited, so values that arrive with the detail request show up.
+	const [priorityEdit, setPriority] = useState<TmCasePriority | null>(null);
+	const [assigneeEdit, setAssignee] = useState<string | null>(null);
+	const [summaryEdit, setSummary] = useState<string | null>(null);
+	const priority = priorityEdit ?? item.priority;
+	const assignee = assigneeEdit ?? item.assignee ?? "";
+	const summary = summaryEdit ?? item.summary ?? "";
 	const [newTransactionId, setNewTransactionId] = useState("");
 	const [hasFiledReport, setHasFiledReport] = useState(false);
 
