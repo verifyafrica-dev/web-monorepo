@@ -259,7 +259,7 @@ export function ReportsTab({
 					onLinkClosed();
 				}}
 			>
-				<DialogContent className="max-w-2xl">
+				<DialogContent className="sm:max-w-3xl">
 					{openReport && (
 						<ReportDetail
 							key={openReport.report_id}
@@ -295,7 +295,7 @@ function ReportDetail({
 	return (
 		<>
 			<DialogHeader>
-				<DialogTitle>{report.type} report</DialogTitle>
+				<DialogTitle className="pr-10">{report.type} report</DialogTitle>
 				<DialogDescription className="break-all">
 					{report.subject ?? report.report_id}
 				</DialogDescription>

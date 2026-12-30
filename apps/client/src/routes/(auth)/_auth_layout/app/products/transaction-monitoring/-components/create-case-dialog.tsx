@@ -106,7 +106,7 @@ export function CreateCaseDialog({
 
 	return (
 		<Dialog open={open} onOpenChange={handleOpenChange}>
-			<DialogContent className="max-w-xl">
+			<DialogContent className="sm:max-w-xl">
 				<DialogHeader>
 					<DialogTitle>New case</DialogTitle>
 					<DialogDescription>
