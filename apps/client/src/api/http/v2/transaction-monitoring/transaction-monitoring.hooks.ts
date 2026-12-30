@@ -510,6 +510,12 @@ export const useDownloadTmReportGoamlV2Mutation = (tenantId: string) =>
 			TRANSACTION_MONITORING_V2_API.DOWNLOAD_REPORT_GOAML(tenantId, report),
 	});
 
+export const useDownloadTmReportPdfV2Mutation = (tenantId: string) =>
+	useMutation({
+		mutationFn: (report: TmReport) =>
+			TRANSACTION_MONITORING_V2_API.DOWNLOAD_REPORT_PDF(tenantId, report),
+	});
+
 /** One report with its NFIU check and the goAML codes that can be chosen. */
 export const useTmReportV2Query = (
 	tenantId: string,

@@ -1,4 +1,8 @@
-import { DownloadSimpleIcon, FileTextIcon } from "@phosphor-icons/react";
+import {
+	DownloadSimpleIcon,
+	FilePdfIcon,
+	FileTextIcon,
+} from "@phosphor-icons/react";
 import { getV2ErrorMessage } from "@verifyafrica/api-client/http/shared";
 import {
 	TM_REPORT_TYPES,
@@ -27,6 +31,7 @@ import { toast } from "sonner";
 import {
 	useCreateTmReportV2Mutation,
 	useDownloadTmReportGoamlV2Mutation,
+	useDownloadTmReportPdfV2Mutation,
 	useTmReportsV2Query,
 	useTmReportV2Query,
 	useUpdateTmReportV2Mutation,
@@ -144,6 +149,7 @@ export function ReportCard({
 }) {
 	const updateMutation = useUpdateTmReportV2Mutation(tenantId);
 	const downloadMutation = useDownloadTmReportGoamlV2Mutation(tenantId);
+	const pdfMutation = useDownloadTmReportPdfV2Mutation(tenantId);
 	const isFiled = report.status === "filed";
 	const isSent = report.sent_to_autogon !== false;
 	const detailQuery = useTmReportV2Query(
@@ -239,6 +245,27 @@ export function ReportCard({
 		</Button>
 	);
 
+	const pdfButton = isSent && (
+		<Button
+			type="button"
+			size="sm"
+			variant="outline"
+			disabled={isDirty || pdfMutation.isPending}
+			title={isDirty ? "Save your changes first" : undefined}
+			onClick={() =>
+				pdfMutation.mutate(report, {
+					onError: (error) =>
+						toast.error(
+							getV2ErrorMessage(error, "Failed to download the PDF."),
+						),
+				})
+			}
+		>
+			<FilePdfIcon />
+			{pdfMutation.isPending ? "Preparing…" : "Download PDF"}
+		</Button>
+	);
+
 	function handleStatus(status: TmReportStatus) {
 		update({ ...edits, status }, `Report marked ${status}`);
 	}
@@ -267,14 +294,17 @@ export function ReportCard({
 			</div>
 
 			{isFiled ? (
-				report.narrative && (
-					<div className="flex flex-col gap-3">
+				<div className="flex flex-col gap-3">
+					{report.narrative && (
 						<p className="whitespace-pre-wrap text-xs text-muted-foreground">
 							{report.narrative}
 						</p>
-						{downloadButton}
+					)}
+					<div className="flex flex-wrap gap-2">
+						{report.narrative && downloadButton}
+						{pdfButton}
 					</div>
-				)
+				</div>
 			) : (
 				<div className="flex flex-col gap-3">
 					{!isSent && (
@@ -402,6 +432,7 @@ export function ReportCard({
 								{formatReportAction(status)}
 							</Button>
 						))}
+						{report.status === "draft" && pdfButton}
 					</div>
 
 					{report.status === "ready" && (
@@ -420,7 +451,10 @@ export function ReportCard({
 									goAML portal.
 								</li>
 							</ol>
-							{downloadButton}
+							<div className="flex flex-wrap gap-2">
+								{downloadButton}
+								{pdfButton}
+							</div>
 							{downloadBlocker && (
 								<p className="text-muted-foreground">{downloadBlocker}</p>
 							)}

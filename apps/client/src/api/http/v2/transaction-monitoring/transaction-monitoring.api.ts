@@ -69,6 +69,8 @@ const TM_V2_ENDPOINTS = {
 	reports: "/v2/transaction-monitoring/reports/",
 	report: (reportId: string) =>
 		`/v2/transaction-monitoring/reports/${reportId}/`,
+	reportPdf: (reportId: string) =>
+		`/v2/transaction-monitoring/reports/${reportId}/pdf/`,
 	reportGoaml: (reportId: string) =>
 		`/v2/transaction-monitoring/reports/${reportId}/goaml/`,
 	webhookEvents: "/v2/transaction-monitoring/webhook-events/",
@@ -81,6 +83,17 @@ const withTenantHeader = (tenantId: string) => ({
 		[TENANT_ID_HEADER]: tenantId,
 	},
 });
+
+function saveFile(blob: Blob, filename: string) {
+	const url = window.URL.createObjectURL(blob);
+	const link = document.createElement("a");
+	link.href = url;
+	link.download = filename;
+	document.body.appendChild(link);
+	link.click();
+	link.remove();
+	window.URL.revokeObjectURL(url);
+}
 
 export const TRANSACTION_MONITORING_V2_API = {
 	INDUSTRIES: async (tenantId: string): Promise<TmIndustryListData> =>
@@ -285,16 +298,27 @@ export const TRANSACTION_MONITORING_V2_API = {
 				withTenantHeader(tenantId),
 			)
 			.then((res) => res.data as string);
-		const url = window.URL.createObjectURL(
+		saveFile(
 			new Blob([xml], { type: "application/xml" }),
+			`goaml-${report.type.toLowerCase()}-${report.report_id}.xml`,
 		);
-		const link = document.createElement("a");
-		link.href = url;
-		link.download = `goaml-${report.type.toLowerCase()}-${report.report_id}.xml`;
-		document.body.appendChild(link);
-		link.click();
-		link.remove();
-		window.URL.revokeObjectURL(url);
+	},
+
+	/** Downloads a readable copy of the report. */
+	DOWNLOAD_REPORT_PDF: async (
+		tenantId: string,
+		report: TmReport,
+	): Promise<void> => {
+		const pdf = await $http
+			.get(TM_V2_ENDPOINTS.reportPdf(report.report_id), {
+				...withTenantHeader(tenantId),
+				responseType: "blob",
+			})
+			.then((res) => res.data as Blob);
+		saveFile(
+			pdf,
+			`${report.type.toLowerCase()}-report-${report.report_id}.pdf`,
+		);
 	},
 
 	UPDATE_REPORT: async (
