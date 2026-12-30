@@ -104,6 +104,8 @@ function TransactionMonitoringPage() {
 				</p>
 			) : (
 				<Tabs
+					// Starts afresh for each organization, so nothing open or typed carries over.
+					key={tenantId}
 					value={activeTab}
 					onValueChange={(value) => goToTab(value as TmTab)}
 					className="flex w-full flex-col gap-6"

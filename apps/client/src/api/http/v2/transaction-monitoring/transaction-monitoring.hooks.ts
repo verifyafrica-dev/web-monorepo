@@ -1,5 +1,4 @@
 import {
-	keepPreviousData,
 	type UseQueryResult,
 	useMutation,
 	useQuery,
@@ -46,6 +45,20 @@ import { TRANSACTION_MONITORING_V2_API } from "./transaction-monitoring.api";
 /** Catalog + templates change rarely (admin-managed), so cache them longer. */
 const TM_CATALOG_STALE_TIME = 5 * 60_000;
 const TM_STALE_TIME = 30_000;
+
+/**
+ * Keeps the last page on screen while the next one loads, but never across
+ * organizations: one must not see the other's rows after switching.
+ */
+export const keepTenantData =
+	(tenantId: string | undefined) =>
+	<TData>(
+		previousData: TData | undefined,
+		previousQuery: { queryKey: readonly unknown[] } | undefined,
+	): TData | undefined =>
+		tenantId && previousQuery?.queryKey.includes(tenantId)
+			? previousData
+			: undefined;
 
 export const TM_V2_QUERY_KEYS = {
 	all: ["transaction-monitoring-v2"] as const,
@@ -218,7 +231,7 @@ export const useTmCasesV2Query = (
 		},
 		enabled: enabled && Boolean(tenantId),
 		staleTime: TM_STALE_TIME,
-		placeholderData: keepPreviousData,
+		placeholderData: keepTenantData(tenantId),
 	});
 
 export const useTmIndustriesV2Query = (
@@ -269,7 +282,7 @@ export const useTmScoresV2Query = (
 		},
 		enabled: enabled && Boolean(tenantId),
 		staleTime: TM_STALE_TIME,
-		placeholderData: keepPreviousData,
+		placeholderData: keepTenantData(tenantId),
 	});
 
 export const useTmScoreV2Query = (
@@ -308,7 +321,7 @@ export const useTmWebhookEventsV2Query = (
 		},
 		enabled: enabled && Boolean(tenantId),
 		staleTime: TM_STALE_TIME,
-		placeholderData: keepPreviousData,
+		placeholderData: keepTenantData(tenantId),
 	});
 
 /**
@@ -502,7 +515,7 @@ export const useTmReportListV2Query = (
 			TM_V2_QUERY_KEYS.reportList(tenantId, params),
 		),
 		queryFn: () => TRANSACTION_MONITORING_V2_API.REPORTS(tenantId, params),
-		placeholderData: keepPreviousData,
+		placeholderData: keepTenantData(tenantId),
 		staleTime: TM_STALE_TIME,
 	});
 
