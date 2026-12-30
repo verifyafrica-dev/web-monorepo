@@ -139,7 +139,7 @@ describe("getCaseFlow", () => {
 		expect(targets(flow)).toEqual(["investigating"]);
 	});
 
-	it("points to reports until one is filed, then offers to finish", () => {
+	it("offers to finish only once a report is filed", () => {
 		const item = {
 			status: "escalated" as const,
 			allowed_next_statuses: [
@@ -149,7 +149,6 @@ describe("getCaseFlow", () => {
 			],
 		};
 		expect(targets(getCaseFlow(item, false))).toEqual([
-			"reports",
 			"investigating",
 			"closed",
 		]);

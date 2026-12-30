@@ -24,13 +24,11 @@ export function CaseStatusFlow({
 	hasFiledReport,
 	isPending,
 	onMove,
-	onGoToReports,
 }: {
 	item: Pick<TmCase, "status" | "allowed_next_statuses">;
 	hasFiledReport: boolean;
 	isPending: boolean;
 	onMove: (status: TmCaseStatus) => void;
-	onGoToReports: () => void;
 }) {
 	const [isConfirmingFiled, setIsConfirmingFiled] = useState(false);
 	const flow = getCaseFlow(item, hasFiledReport);
@@ -83,16 +81,15 @@ export function CaseStatusFlow({
 
 			{flow.actions.length > 0 && (
 				<div className="flex flex-wrap items-center gap-2">
-					{flow.actions.map((action, index) => (
+					{flow.actions.map((action) => (
 						<Button
 							key={action.label}
 							type="button"
 							size="sm"
-							variant={index === 0 ? "default" : "outline"}
+							variant={action.isPrimary ? "default" : "outline"}
 							disabled={isPending}
 							onClick={() => {
-								if (action.to === "reports") onGoToReports();
-								else if (action.to === "sar_filed") setIsConfirmingFiled(true);
+								if (action.to === "sar_filed") setIsConfirmingFiled(true);
 								else onMove(action.to);
 							}}
 						>

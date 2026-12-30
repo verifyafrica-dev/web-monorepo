@@ -241,8 +241,9 @@ export function formatCaseStatus(status: string) {
 
 interface CaseFlowAction {
 	label: string;
-	/** A status to move to, or the reports section of the case. */
-	to: TmCaseStatus | "reports";
+	to: TmCaseStatus;
+	/** The natural next step, when there is one. */
+	isPrimary?: boolean;
 }
 
 const CASE_FLOW: Record<
@@ -253,7 +254,7 @@ const CASE_FLOW: Record<
 		current: 0,
 		description: "Nobody has started on this case yet.",
 		actions: [
-			{ label: "Start investigating", to: "investigating" },
+			{ label: "Start investigating", to: "investigating", isPrimary: true },
 			{ label: "Escalate", to: "escalated" },
 			{ label: "Close case", to: "closed" },
 		],
@@ -261,9 +262,8 @@ const CASE_FLOW: Record<
 	investigating: {
 		current: 1,
 		description:
-			"Decide whether the activity is suspicious. Report it if it is, escalate it for a second opinion, or close the case if it isn't.",
+			"Decide whether the activity is suspicious. Draft a report below if it is, escalate it for a second opinion, or close the case if it isn't.",
 		actions: [
-			{ label: "Go to reports", to: "reports" },
 			{ label: "Escalate", to: "escalated" },
 			{ label: "Close case", to: "closed" },
 		],
@@ -271,9 +271,8 @@ const CASE_FLOW: Record<
 	escalated: {
 		current: 1,
 		description:
-			"Waiting for a senior decision. Report the activity if it is suspicious, or close the case if it isn't.",
+			"Waiting for a senior decision. Draft a report below if the activity is suspicious, or close the case if it isn't.",
 		actions: [
-			{ label: "Go to reports", to: "reports" },
 			{ label: "Return to investigating", to: "investigating" },
 			{ label: "Close case", to: "closed" },
 		],
@@ -281,7 +280,7 @@ const CASE_FLOW: Record<
 	closed: {
 		current: 2,
 		description: "Closed. Reopen it if something new comes up.",
-		actions: [{ label: "Reopen case", to: "investigating" }],
+		actions: [{ label: "Reopen case", to: "investigating", isPrimary: true }],
 	},
 	sar_filed: {
 		current: 2,
@@ -299,8 +298,8 @@ export function getCaseFlow(
 	const flow = CASE_FLOW[item.status];
 	const canFinish =
 		hasFiledReport && item.allowed_next_statuses.includes("sar_filed");
-	const actions = flow.actions.filter(
-		({ to }) => to === "reports" || item.allowed_next_statuses.includes(to),
+	const actions = flow.actions.filter(({ to }) =>
+		item.allowed_next_statuses.includes(to),
 	);
 	return {
 		steps: [
@@ -315,8 +314,12 @@ export function getCaseFlow(
 			: flow.description,
 		actions: canFinish
 			? [
-					{ label: "Finish as SAR filed", to: "sar_filed" as const },
-					...actions.filter(({ to }) => to !== "reports"),
+					{
+						label: "Finish as SAR filed",
+						to: "sar_filed" as const,
+						isPrimary: true,
+					},
+					...actions,
 				]
 			: actions,
 	};

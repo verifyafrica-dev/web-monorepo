@@ -26,7 +26,7 @@ import {
 } from "@verifyafrica/ui/components/ui/select";
 import { Textarea } from "@verifyafrica/ui/components/ui/textarea";
 import { cn } from "@verifyafrica/ui/lib/utils";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 import {
 	useTmCaseV2Query,
@@ -103,7 +103,6 @@ function CaseDetailBody({
 	const isAutomaticSummary =
 		summary !== "" &&
 		summary.split("; ").every((rule) => triggeredRules.has(rule));
-	const reportsRef = useRef<HTMLDivElement>(null);
 	const [newTransactionId, setNewTransactionId] = useState("");
 	const [hasFiledReport, setHasFiledReport] = useState(false);
 
@@ -154,18 +153,6 @@ function CaseDetailBody({
 		);
 	}
 
-	function handleGoToReports() {
-		reportsRef.current?.scrollIntoView({ behavior: "smooth" });
-		// It may already be in view, so point it out as well.
-		reportsRef.current?.animate(
-			[
-				{ backgroundColor: "var(--accent)" },
-				{ backgroundColor: "transparent" },
-			],
-			{ duration: 1500, easing: "ease-out" },
-		);
-	}
-
 	return (
 		<>
 			{/* Room on the right for the close button. */}
@@ -205,7 +192,6 @@ function CaseDetailBody({
 					hasFiledReport={hasFiledReport}
 					isPending={updateMutation.isPending}
 					onMove={handleStatus}
-					onGoToReports={handleGoToReports}
 				/>
 
 				<section className="flex flex-col gap-4">
@@ -337,13 +323,11 @@ function CaseDetailBody({
 					</div>
 				</section>
 
-				<div ref={reportsRef} className="rounded-lg">
-					<CaseReports
-						tenantId={tenantId}
-						caseId={item.case_id}
-						onFiledChange={setHasFiledReport}
-					/>
-				</div>
+				<CaseReports
+					tenantId={tenantId}
+					caseId={item.case_id}
+					onFiledChange={setHasFiledReport}
+				/>
 			</div>
 		</>
 	);
