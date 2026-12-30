@@ -11,19 +11,19 @@ import { Badge } from "@verifyafrica/ui/components/ui/badge";
 import { Button } from "@verifyafrica/ui/components/ui/button";
 import { Card, CardContent } from "@verifyafrica/ui/components/ui/card";
 import {
+	Dialog,
+	DialogContent,
+	DialogDescription,
+	DialogHeader,
+	DialogTitle,
+} from "@verifyafrica/ui/components/ui/dialog";
+import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
 } from "@verifyafrica/ui/components/ui/select";
-import {
-	Sheet,
-	SheetContent,
-	SheetDescription,
-	SheetHeader,
-	SheetTitle,
-} from "@verifyafrica/ui/components/ui/sheet";
 import { Skeleton } from "@verifyafrica/ui/components/ui/skeleton";
 import {
 	Table,
@@ -246,7 +246,7 @@ export function ScoresTab({
 				</CardContent>
 			</Card>
 
-			<ScoreDetailSheet
+			<ScoreDetailDialog
 				tenantId={tenantId}
 				transactionId={openTransactionId}
 				// The list row is shown instantly while the detail request resolves.
@@ -261,7 +261,7 @@ export function ScoresTab({
 	);
 }
 
-function ScoreDetailSheet({
+function ScoreDetailDialog({
 	tenantId,
 	transactionId,
 	initialScore,
@@ -296,34 +296,34 @@ function ScoreDetailSheet({
 	}
 
 	return (
-		<Sheet
+		<Dialog
 			open={transactionId !== null}
 			onOpenChange={(open) => !open && onClose()}
 		>
-			<SheetContent className="w-full overflow-y-auto sm:max-w-lg">
-				<SheetHeader>
-					<SheetTitle>Score details</SheetTitle>
-					<SheetDescription className="font-mono break-all">
+			<DialogContent className="sm:max-w-3xl">
+				<DialogHeader>
+					<DialogTitle className="pr-10">Score details</DialogTitle>
+					<DialogDescription className="font-mono break-all">
 						{transactionId}
-					</SheetDescription>
-				</SheetHeader>
+					</DialogDescription>
+				</DialogHeader>
 
 				{!score ? (
 					detailQuery.isError ? (
-						<p className="px-4 text-sm text-destructive">
+						<p className="text-sm text-destructive">
 							{getV2ErrorMessage(
 								detailQuery.error,
 								"Unable to load this score.",
 							)}
 						</p>
 					) : (
-						<div className="space-y-3 px-4">
+						<div className="space-y-3">
 							<Skeleton className="h-10 rounded-lg" />
 							<Skeleton className="h-24 rounded-lg" />
 						</div>
 					)
 				) : (
-					<div className="flex flex-col gap-5 px-4 pb-6">
+					<div className="flex max-h-[70dvh] flex-col gap-5 overflow-y-auto px-0.5">
 						<div className="flex items-center justify-between gap-3">
 							<Badge
 								variant="outline"
@@ -428,8 +428,8 @@ function ScoreDetailSheet({
 						</div>
 					</div>
 				)}
-			</SheetContent>
-		</Sheet>
+			</DialogContent>
+		</Dialog>
 	);
 }
 
