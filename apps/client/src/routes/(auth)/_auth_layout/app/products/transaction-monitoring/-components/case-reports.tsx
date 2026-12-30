@@ -39,6 +39,7 @@ import {
 	useTmReportV2Query,
 	useUpdateTmReportV2Mutation,
 } from "#/api/http/v2/transaction-monitoring/transaction-monitoring.hooks";
+import { useCurrentTenant } from "../../../team/-data";
 import {
 	formatReportAction,
 	getTmItemUrl,
@@ -172,12 +173,10 @@ export function ReportCard({
 
 	// Null until edited, so values refreshed from the server show up.
 	const [narrativeEdit, setNarrative] = useState<string | null>(null);
-	const [preparedByEdit, setPreparedBy] = useState<string | null>(null);
 	const [offenceEdit, setOffence] = useState<string | null>(null);
 	const [categoryEdit, setCategory] = useState<string | null>(null);
 	const [indicatorsEdit, setIndicators] = useState<string[] | null>(null);
 	const narrative = narrativeEdit ?? report.narrative ?? "";
-	const preparedBy = preparedByEdit ?? report.prepared_by ?? "";
 	const offence = offenceEdit ?? goaml.predicate_offence ?? "";
 	const category = categoryEdit ?? goaml.str_category ?? "";
 	const savedIndicators = goaml.indicators ?? [];
@@ -185,9 +184,6 @@ export function ReportCard({
 
 	const edits: TmUpdateReportPayload = {
 		...(narrative !== (report.narrative ?? "") ? { narrative } : {}),
-		...(preparedBy !== (report.prepared_by ?? "")
-			? { prepared_by: preparedBy }
-			: {}),
 		...(offence !== (goaml.predicate_offence ?? "")
 			? { predicate_offence: offence }
 			: {}),
@@ -199,6 +195,12 @@ export function ReportCard({
 			: {}),
 	};
 	const isDirty = Object.keys(edits).length > 0;
+	// The server puts the name of whoever saves on the report, so show that while editing.
+	const { user } = useCurrentTenant();
+	const ownName =
+		[user?.first_name, user?.last_name].filter(Boolean).join(" ") ||
+		(user?.email ?? "");
+	const preparedBy = (!isDirty && report.prepared_by) || ownName;
 	const needsIndicator = edits.indicators?.length === 0;
 	const allowed = report.allowed_next_statuses ?? [];
 
@@ -210,7 +212,6 @@ export function ReportCard({
 					// Keep the edits on screen when they did not reach Autogon.
 					if (result.upstream_sync?.status !== "failed") {
 						setNarrative(null);
-						setPreparedBy(null);
 						setOffence(null);
 						setCategory(null);
 						setIndicators(null);
@@ -426,13 +427,20 @@ export function ReportCard({
 						aria-label={`Narrative for ${report.type} report`}
 					/>
 
-					<Input
-						value={preparedBy}
-						maxLength={120}
-						onChange={(event) => setPreparedBy(event.target.value)}
-						placeholder="Prepared by"
-						aria-label={`${report.type} report prepared by`}
-					/>
+					<div className="flex flex-col gap-2">
+						<Label htmlFor={`${report.report_id}-prepared-by`}>
+							Prepared by
+						</Label>
+						<Input
+							id={`${report.report_id}-prepared-by`}
+							value={preparedBy}
+							readOnly
+							className="bg-muted text-muted-foreground"
+						/>
+						<p className="text-xs text-muted-foreground">
+							Filled in with whoever last edits the report or marks it ready.
+						</p>
+					</div>
 
 					<div className="flex flex-wrap gap-2">
 						{isDirty && (

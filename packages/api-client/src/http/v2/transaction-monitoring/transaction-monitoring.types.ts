@@ -672,7 +672,6 @@ export interface TmReportDocument extends TmReport {
 export interface TmUpdateReportPayload {
 	status?: TmReportStatus;
 	narrative?: string;
-	prepared_by?: string;
 	predicate_offence?: string;
 	str_category?: string;
 	indicators?: string[];
