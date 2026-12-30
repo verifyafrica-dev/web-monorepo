@@ -10,6 +10,7 @@ import {
 import { Badge } from "@verifyafrica/ui/components/ui/badge";
 import { Button } from "@verifyafrica/ui/components/ui/button";
 import { Card, CardContent } from "@verifyafrica/ui/components/ui/card";
+import { Input } from "@verifyafrica/ui/components/ui/input";
 import {
 	Select,
 	SelectContent,
@@ -26,6 +27,7 @@ import {
 	TableHeader,
 	TableRow,
 } from "@verifyafrica/ui/components/ui/table";
+import { useDebouncedValue } from "@verifyafrica/ui/hooks/use-debounced-value";
 import { createSkeletonKeys } from "@verifyafrica/ui/lib/skeleton-keys";
 import { cn } from "@verifyafrica/ui/lib/utils";
 import { useState } from "react";
@@ -50,6 +52,8 @@ const ALL = "all";
 export function CasesTab({ tenantId }: { tenantId: string }) {
 	const [statusFilter, setStatusFilter] = useState<string>(ALL);
 	const [priorityFilter, setPriorityFilter] = useState<string>(ALL);
+	const [search, setSearch] = useState("");
+	const debouncedSearch = useDebouncedValue(search.trim(), 300);
 	const [page, setPage] = useState(1);
 	const [selectedCase, setSelectedCase] = useState<TmCase | null>(null);
 	const [isCreating, setIsCreating] = useState(false);
@@ -61,11 +65,13 @@ export function CasesTab({ tenantId }: { tenantId: string }) {
 		...(priorityFilter === ALL
 			? {}
 			: { priority: priorityFilter as TmCasePriority }),
+		...(debouncedSearch ? { q: debouncedSearch } : {}),
 	});
 
 	const cases = casesQuery.data?.cases ?? [];
 	const totalPages = casesQuery.data?.total_pages ?? 1;
-	const hasFilters = statusFilter !== ALL || priorityFilter !== ALL;
+	const hasFilters =
+		statusFilter !== ALL || priorityFilter !== ALL || debouncedSearch !== "";
 
 	return (
 		<div className="flex flex-col gap-6">
@@ -78,7 +84,18 @@ export function CasesTab({ tenantId }: { tenantId: string }) {
 						draft regulatory reports.
 					</p>
 				</div>
-				<div className="flex flex-col gap-2 sm:flex-row">
+				<div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap lg:justify-end">
+					<Input
+						type="search"
+						className="w-full sm:w-48"
+						value={search}
+						placeholder="Search cases"
+						aria-label="Search by title, suspect or assignee"
+						onChange={(event) => {
+							setSearch(event.target.value);
+							setPage(1);
+						}}
+					/>
 					<Select
 						value={statusFilter}
 						onValueChange={(value) => {

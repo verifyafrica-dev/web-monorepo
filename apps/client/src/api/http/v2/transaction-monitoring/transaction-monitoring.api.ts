@@ -3,6 +3,7 @@ import type {
 	TmAddRuleResult,
 	TmBillingSummary,
 	TmCase,
+	TmCaseDetail,
 	TmCaseListData,
 	TmCaseListQuery,
 	TmCreateCasePayload,
@@ -230,10 +231,10 @@ export const TRANSACTION_MONITORING_V2_API = {
 			.post(TM_V2_ENDPOINTS.cases, data, withTenantHeader(tenantId))
 			.then((res) => unwrapV2Data<TmCase>(res)),
 
-	CASE: async (tenantId: string, caseId: string): Promise<TmCase> =>
+	CASE: async (tenantId: string, caseId: string): Promise<TmCaseDetail> =>
 		await $http
 			.get(TM_V2_ENDPOINTS.case(caseId), withTenantHeader(tenantId))
-			.then((res) => unwrapV2Data<TmCase>(res)),
+			.then((res) => unwrapV2Data<TmCaseDetail>(res)),
 
 	UPDATE_CASE: async (
 		tenantId: string,

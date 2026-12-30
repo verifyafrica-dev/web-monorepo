@@ -8,7 +8,7 @@ import {
 
 import type {
 	TmBillingSummary,
-	TmCase,
+	TmCaseDetail,
 	TmCaseListData,
 	TmCaseListQuery,
 	TmCreateCasePayload,
@@ -237,8 +237,8 @@ export const useTmCaseV2Query = (
 	tenantId: string | undefined,
 	caseId: string | undefined,
 	enabled = true,
-): UseQueryResult<TmCase> =>
-	useQuery<TmCase>({
+): UseQueryResult<TmCaseDetail> =>
+	useQuery<TmCaseDetail>({
 		queryKey: useOrganizationQueryKey(
 			TM_V2_QUERY_KEYS.case(tenantId ?? "", caseId ?? ""),
 		),

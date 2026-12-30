@@ -41,6 +41,7 @@ import {
 	formatSlaDue,
 	isValidAssignee,
 	titleCase,
+	VERDICT_BADGE_CLASS,
 } from "../-data";
 import { CaseReports } from "./case-reports";
 import { toastUpdated } from "./sync-toast";
@@ -82,6 +83,9 @@ function CaseDetailBody({
 	const caseQuery = useTmCaseV2Query(tenantId, listItem.case_id);
 	const updateMutation = useUpdateTmCaseV2Mutation(tenantId);
 	const item = caseQuery.data ?? listItem;
+	const transactions = new Map(
+		caseQuery.data?.transactions?.map((entry) => [entry.transaction_id, entry]),
+	);
 
 	// Null until edited, so values that arrive with the detail request show up.
 	const [priorityEdit, setPriority] = useState<TmCasePriority | null>(null);
@@ -263,12 +267,46 @@ function CaseDetailBody({
 							Linked transactions ({item.transaction_ids.length})
 						</Label>
 						{item.transaction_ids.length > 0 ? (
-							<ul className="flex max-h-28 flex-col gap-1 overflow-y-auto rounded-lg border p-2 font-mono text-xs">
-								{item.transaction_ids.map((id) => (
-									<li key={id} className="truncate">
-										{id}
-									</li>
-								))}
+							<ul className="flex max-h-56 flex-col divide-y overflow-y-auto rounded-lg border text-xs">
+								{item.transaction_ids.map((id) => {
+									const scored = transactions.get(id);
+									return (
+										<li key={id} className="flex flex-col gap-1 p-2">
+											<p className="truncate font-mono">{id}</p>
+											{scored && (
+												<>
+													<div className="flex flex-wrap items-center gap-2">
+														<Badge
+															variant="outline"
+															className={cn(
+																VERDICT_BADGE_CLASS[scored.verdict],
+															)}
+														>
+															{titleCase(scored.verdict)}
+														</Badge>
+														<span>
+															{formatAmount(scored.amount)} {scored.currency}
+														</span>
+														<span className="text-muted-foreground">
+															Score {scored.overall_score ?? "—"}
+															{scored.customer_ref
+																? ` · ${scored.customer_ref}`
+																: ""}
+															{` · ${formatDateTime(scored.scored_at)}`}
+														</span>
+													</div>
+													{scored.reasons.length > 0 && (
+														<p className="text-muted-foreground">
+															{scored.reasons
+																.map((reason) => reason.signal)
+																.join("; ")}
+														</p>
+													)}
+												</>
+											)}
+										</li>
+									);
+								})}
 							</ul>
 						) : (
 							<p className="text-xs text-muted-foreground">

@@ -518,6 +518,17 @@ export interface TmCase {
 	upstream_sync?: TmUpstreamSync;
 }
 
+/** A transaction linked to a case, with what it scored and why. */
+export interface TmCaseTransaction extends TmScoreResult {
+	amount: number | null;
+	currency: string | null;
+	customer_ref: string | null;
+}
+
+export interface TmCaseDetail extends TmCase {
+	transactions: TmCaseTransaction[];
+}
+
 export interface TmCaseListData {
 	count: number;
 	page: number;
@@ -531,6 +542,9 @@ export interface TmCaseListQuery {
 	per_page?: number;
 	status?: TmCaseStatus;
 	priority?: TmCasePriority;
+	assignee?: string;
+	/** Matches the title, suspect or assignee. */
+	q?: string;
 }
 
 export interface TmCreateCasePayload {
