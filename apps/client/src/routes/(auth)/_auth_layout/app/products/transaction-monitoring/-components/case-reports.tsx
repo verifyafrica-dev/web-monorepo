@@ -200,12 +200,11 @@ export function ReportCard({
 			: {}),
 	};
 	const isDirty = Object.keys(edits).length > 0;
-	// The server puts the name of whoever saves on the report, so show that while editing.
+	// The server puts whoever saves on the report, so show that while editing.
 	const { user } = useCurrentTenant();
-	const ownName =
-		[user?.first_name, user?.last_name].filter(Boolean).join(" ") ||
-		(user?.email ?? "");
-	const preparedBy = (!isDirty && report.prepared_by) || ownName;
+	const ownName = [user?.first_name, user?.last_name].filter(Boolean).join(" ");
+	const signedInAs = [ownName, user?.email].filter(Boolean).join(" · ");
+	const preparedBy = (!isDirty && report.prepared_by) || signedInAs;
 	const needsIndicator = edits.indicators?.length === 0;
 	const allowed = report.allowed_next_statuses ?? [];
 
