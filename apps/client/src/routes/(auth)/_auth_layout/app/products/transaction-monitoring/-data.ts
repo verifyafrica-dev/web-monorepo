@@ -1,3 +1,4 @@
+import { defaultStringifySearch } from "@tanstack/react-router";
 import type {
 	TmCase,
 	TmCasePriority,
@@ -31,7 +32,7 @@ export type TmTab = (typeof TM_TABS)[number];
 export const tmSearchSchema = z.object({
 	tab: z.enum(TM_TABS).optional(),
 	/** The case, report or transaction to open on that tab. */
-	id: z.string().max(100).optional().catch(undefined),
+	id: z.string().max(128).optional().catch(undefined),
 });
 
 export type TmSearchParams = z.infer<typeof tmSearchSchema>;
@@ -40,8 +41,8 @@ export function getTmItemUrl(
 	tab: "scores" | "cases" | "reports",
 	id: string,
 ): string {
-	const query = new URLSearchParams({ tab, id });
-	return `${window.location.origin}/app/products/transaction-monitoring?${query}`;
+	// The router's own format, which keeps an all-digit transaction id as text.
+	return `${window.location.origin}/app/products/transaction-monitoring${defaultStringifySearch({ tab, id })}`;
 }
 
 /** Changing tab drops the linked item, which only means something on its own tab. */

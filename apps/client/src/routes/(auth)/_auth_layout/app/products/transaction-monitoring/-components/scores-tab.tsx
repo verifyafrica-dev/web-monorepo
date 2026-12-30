@@ -3,6 +3,7 @@ import {
 	TM_OUTCOMES,
 	TM_VERDICTS,
 	type TmOutcome,
+	type TmScoreDetail,
 	type TmScoreResult,
 	type TmVerdict,
 } from "@verifyafrica/api-client/http/v2/transaction-monitoring/transaction-monitoring.types";
@@ -43,12 +44,16 @@ import {
 	useTmScoreV2Query,
 } from "#/api/http/v2/transaction-monitoring/transaction-monitoring.hooks";
 import {
+	CASE_STATUS_BADGE_CLASS,
 	clampPage,
+	formatCaseStatus,
 	formatDateTime,
+	REPORT_STATUS_BADGE_CLASS,
 	TM_PAGE_SIZE,
 	titleCase,
 	VERDICT_BADGE_CLASS,
 } from "../-data";
+import { ItemLink } from "./item-link";
 import { PaginationBar } from "./pagination-bar";
 
 const ALL = "all";
@@ -56,20 +61,19 @@ const ALL = "all";
 export function ScoresTab({
 	tenantId,
 	linkedId,
-	onLinkClosed,
+	onOpen,
+	onClose,
 }: {
 	tenantId: string;
-	/** Opened from a link, such as one in a downloaded report. */
+	/** The open transaction, from the page address. */
 	linkedId?: string;
-	onLinkClosed: () => void;
+	onOpen: (transactionId: string) => void;
+	onClose: () => void;
 }) {
 	const [verdictFilter, setVerdictFilter] = useState<string>(ALL);
 	const [monitorFilter, setMonitorFilter] = useState<string>(ALL);
 	const [page, setPage] = useState(1);
-	const [selectedTransactionId, setSelectedTransactionId] = useState<
-		string | null
-	>(null);
-	const openTransactionId = selectedTransactionId ?? linkedId ?? null;
+	const openTransactionId = linkedId ?? null;
 
 	const monitorsQuery = useTmMonitorsV2Query(tenantId);
 	const monitors = monitorsQuery.data?.monitors ?? [];
@@ -193,13 +197,11 @@ export function ScoresTab({
 												key={score.score_id ?? score.transaction_id}
 												className="cursor-pointer"
 												tabIndex={0}
-												onClick={() =>
-													setSelectedTransactionId(score.transaction_id)
-												}
+												onClick={() => onOpen(score.transaction_id)}
 												onKeyDown={(event) => {
 													if (event.key === "Enter" || event.key === " ") {
 														event.preventDefault();
-														setSelectedTransactionId(score.transaction_id);
+														onOpen(score.transaction_id);
 													}
 												}}
 											>
@@ -253,10 +255,7 @@ export function ScoresTab({
 					null
 				}
 				monitorName={(monitorId) => monitorNames.get(monitorId) ?? "—"}
-				onClose={() => {
-					setSelectedTransactionId(null);
-					onLinkClosed();
-				}}
+				onClose={onClose}
 			/>
 		</div>
 	);
@@ -347,6 +346,8 @@ function ScoreDetailSheet({
 							</span>
 						</p>
 
+						{detailQuery.data && <ScoreLinks score={detailQuery.data} />}
+
 						<dl className="grid grid-cols-3 gap-3 text-center">
 							{[
 								["Rule", score.rule_score],
@@ -429,5 +430,54 @@ function ScoreDetailSheet({
 				)}
 			</SheetContent>
 		</Sheet>
+	);
+}
+
+/** The cases this transaction is on, and the reports drafted about it. */
+function ScoreLinks({ score }: { score: TmScoreDetail }) {
+	const cases = score.cases ?? [];
+	const reports = score.reports ?? [];
+	return (
+		<dl className="flex flex-col gap-3 rounded-lg border bg-muted/30 p-3 text-sm">
+			<div className="flex flex-col gap-1">
+				<dt className="text-xs text-muted-foreground">
+					{cases.length > 1 ? "Cases" : "Case"}
+				</dt>
+				{cases.length === 0 && <dd>Not on a case</dd>}
+				{cases.map((item) => (
+					<dd key={item.case_id} className="flex flex-col items-start gap-1">
+						<ItemLink tab="cases" id={item.case_id}>
+							{item.title}
+						</ItemLink>
+						<Badge
+							variant="outline"
+							className={CASE_STATUS_BADGE_CLASS[item.status]}
+						>
+							{formatCaseStatus(item.status)}
+						</Badge>
+					</dd>
+				))}
+			</div>
+			{reports.length > 0 && (
+				<div className="flex flex-col gap-1">
+					<dt className="text-xs text-muted-foreground">
+						{reports.length > 1 ? "Reports" : "Report"}
+					</dt>
+					{reports.map((report) => (
+						<dd key={report.report_id} className="flex items-center gap-2">
+							<ItemLink tab="reports" id={report.report_id}>
+								{report.type} report
+							</ItemLink>
+							<Badge
+								variant="outline"
+								className={REPORT_STATUS_BADGE_CLASS[report.status]}
+							>
+								{titleCase(report.status)}
+							</Badge>
+						</dd>
+					))}
+				</div>
+			)}
+		</dl>
 	);
 }

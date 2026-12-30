@@ -1,5 +1,4 @@
 import { PlusIcon } from "@phosphor-icons/react";
-import { Link } from "@tanstack/react-router";
 import { getV2ErrorMessage } from "@verifyafrica/api-client/http/shared";
 import {
 	TM_REPORT_STATUSES,
@@ -56,6 +55,7 @@ import {
 	titleCase,
 } from "../-data";
 import { ReportCard } from "./case-reports";
+import { ItemLink } from "./item-link";
 import { PaginationBar } from "./pagination-bar";
 
 const ALL = "all";
@@ -64,25 +64,24 @@ const ALL = "all";
 export function ReportsTab({
 	tenantId,
 	linkedId,
-	onLinkClosed,
+	onOpen,
+	onClose,
 }: {
 	tenantId: string;
-	/** Opened from a link, such as one in a downloaded report. */
+	/** The open report, from the page address. */
 	linkedId?: string;
-	onLinkClosed: () => void;
+	onOpen: (reportId: string) => void;
+	onClose: () => void;
 }) {
 	const [statusFilter, setStatusFilter] = useState<string>(ALL);
 	const [typeFilter, setTypeFilter] = useState<string>(ALL);
 	const [page, setPage] = useState(1);
-	const [selected, setSelected] = useState<TmReport | null>(null);
 	const [isCreating, setIsCreating] = useState(false);
 	const linkedQuery = useTmReportV2Query(
 		tenantId,
 		linkedId ?? "",
 		Boolean(linkedId),
 	);
-	const openReport = selected ?? (linkedId ? linkedQuery.data : null) ?? null;
-
 	const reportsQuery = useTmReportListV2Query(tenantId, {
 		page,
 		per_page: TM_PAGE_SIZE,
@@ -90,6 +89,12 @@ export function ReportsTab({
 		...(typeFilter === ALL ? {} : { type: typeFilter as TmReportType }),
 	});
 	const reports = reportsQuery.data?.reports ?? [];
+	// The list row is shown instantly while the detail request resolves.
+	const openReport = linkedId
+		? (linkedQuery.data ??
+			reports.find((report) => report.report_id === linkedId) ??
+			null)
+		: null;
 	const totalPages = reportsQuery.data?.total_pages ?? 1;
 	const hasFilters = statusFilter !== ALL || typeFilter !== ALL;
 
@@ -201,11 +206,11 @@ export function ReportsTab({
 												key={report.report_id}
 												className="cursor-pointer"
 												tabIndex={0}
-												onClick={() => setSelected(report)}
+												onClick={() => onOpen(report.report_id)}
 												onKeyDown={(event) => {
 													if (event.key === "Enter" || event.key === " ") {
 														event.preventDefault();
-														setSelected(report);
+														onOpen(report.report_id);
 													}
 												}}
 											>
@@ -256,11 +261,7 @@ export function ReportsTab({
 
 			<Dialog
 				open={openReport !== null}
-				onOpenChange={(open) => {
-					if (open) return;
-					setSelected(null);
-					onLinkClosed();
-				}}
+				onOpenChange={(open) => !open && onClose()}
 			>
 				<DialogContent className="sm:max-w-3xl">
 					{openReport && (
@@ -279,7 +280,7 @@ export function ReportsTab({
 				onOpenChange={setIsCreating}
 				onCreated={(report) => {
 					setPage(1);
-					setSelected(report);
+					onOpen(report.report_id);
 				}}
 			/>
 		</div>
@@ -339,9 +340,9 @@ function ReportSource({
 						<Skeleton className="h-5 w-full" />
 					) : caseId ? (
 						<>
-							<SourceLink tab="cases" id={caseId}>
+							<ItemLink tab="cases" id={caseId}>
 								{reportedCase?.title ?? caseId}
-							</SourceLink>
+							</ItemLink>
 							{reportedCase && (
 								<Badge
 									variant="outline"
@@ -369,9 +370,9 @@ function ReportSource({
 				) : transactionIds.length > 0 ? (
 					<dd className="flex max-h-32 flex-col items-start gap-1 overflow-y-auto">
 						{transactionIds.map((id) => (
-							<SourceLink key={id} tab="scores" id={id}>
+							<ItemLink key={id} tab="scores" id={id}>
 								<span className="font-mono text-xs">{id}</span>
-							</SourceLink>
+							</ItemLink>
 						))}
 					</dd>
 				) : (
@@ -383,26 +384,6 @@ function ReportSource({
 				)}
 			</div>
 		</dl>
-	);
-}
-
-function SourceLink({
-	tab,
-	id,
-	children,
-}: {
-	tab: "cases" | "scores";
-	id: string;
-	children: React.ReactNode;
-}) {
-	return (
-		<Link
-			to="/app/products/transaction-monitoring"
-			search={{ tab, id }}
-			className="break-all font-medium text-primary underline underline-offset-4"
-		>
-			{children}
-		</Link>
 	);
 }
 

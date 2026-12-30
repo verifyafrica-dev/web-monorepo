@@ -324,6 +324,12 @@ export interface TmScoreResult {
 	billing?: TmScoreCharge;
 }
 
+/** One transaction's score, with the cases it is on and the reports about it. */
+export interface TmScoreDetail extends TmScoreResult {
+	cases?: Pick<TmCase, "case_id" | "title" | "status">[];
+	reports?: Pick<TmReport, "report_id" | "type" | "status">[];
+}
+
 /** A new score. A dry run is not stored, so it has no transaction id. */
 export type TmScoreResponse = Omit<TmScoreResult, "transaction_id"> & {
 	transaction_id: string | null;

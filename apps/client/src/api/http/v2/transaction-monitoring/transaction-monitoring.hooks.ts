@@ -27,10 +27,10 @@ import type {
 	TmReportListData,
 	TmReportListQuery,
 	TmRuleTemplateListData,
+	TmScoreDetail,
 	TmScoreListData,
 	TmScoreListQuery,
 	TmScorePayload,
-	TmScoreResult,
 	TmTemplateListData,
 	TmUpdateCasePayload,
 	TmUpdateMonitorPayload,
@@ -276,8 +276,8 @@ export const useTmScoreV2Query = (
 	tenantId: string | undefined,
 	transactionId: string | undefined,
 	enabled = true,
-): UseQueryResult<TmScoreResult> =>
-	useQuery<TmScoreResult>({
+): UseQueryResult<TmScoreDetail> =>
+	useQuery<TmScoreDetail>({
 		queryKey: useOrganizationQueryKey(
 			TM_V2_QUERY_KEYS.score(tenantId ?? "", transactionId ?? ""),
 		),
@@ -454,6 +454,7 @@ export const useUpdateTmCaseV2Mutation = (tenantId: string) => {
 		}) => TRANSACTION_MONITORING_V2_API.UPDATE_CASE(tenantId, caseId, payload),
 		onSuccess: () => {
 			void invalidate("cases");
+			void invalidate("scores");
 			void invalidate("webhook-events");
 		},
 	});
@@ -466,6 +467,7 @@ export const useCreateTmCaseV2Mutation = (tenantId: string) => {
 			TRANSACTION_MONITORING_V2_API.CREATE_CASE(tenantId, payload),
 		onSuccess: () => {
 			void invalidate("cases");
+			void invalidate("scores");
 			void invalidate("webhook-events");
 		},
 	});
@@ -539,6 +541,7 @@ export const useCreateTmReportV2Mutation = (tenantId: string) => {
 			TRANSACTION_MONITORING_V2_API.CREATE_REPORT(tenantId, payload),
 		onSuccess: () => {
 			void invalidate("reports");
+			void invalidate("scores");
 			void invalidate("cases");
 		},
 	});
@@ -557,6 +560,7 @@ export const useUpdateTmReportV2Mutation = (tenantId: string) => {
 			TRANSACTION_MONITORING_V2_API.UPDATE_REPORT(tenantId, reportId, payload),
 		onSuccess: () => {
 			void invalidate("cases");
+			void invalidate("scores");
 			void invalidate("reports");
 			void invalidate("webhook-events");
 		},

@@ -45,6 +45,7 @@ import {
 } from "../-data";
 import { CaseReports } from "./case-reports";
 import { CaseStatusFlow } from "./case-status-flow";
+import { ItemLink } from "./item-link";
 import { toastUpdated } from "./sync-toast";
 
 interface CaseDetailDialogProps {
@@ -262,7 +263,13 @@ function CaseDetailBody({
 									const scored = transactions.get(id);
 									return (
 										<li key={id} className="flex flex-col gap-1 p-2">
-											<p className="truncate font-mono">{id}</p>
+											<ItemLink
+												tab="scores"
+												id={id}
+												className="w-fit font-mono"
+											>
+												{id}
+											</ItemLink>
 											{scored && (
 												<>
 													<div className="flex flex-wrap items-center gap-2">

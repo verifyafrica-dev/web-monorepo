@@ -3,7 +3,6 @@ import { getV2ErrorMessage } from "@verifyafrica/api-client/http/shared";
 import {
 	TM_CASE_PRIORITIES,
 	TM_CASE_STATUSES,
-	type TmCase,
 	type TmCasePriority,
 	type TmCaseStatus,
 } from "@verifyafrica/api-client/http/v2/transaction-monitoring/transaction-monitoring.types";
@@ -55,19 +54,20 @@ const ALL = "all";
 export function CasesTab({
 	tenantId,
 	linkedId,
-	onLinkClosed,
+	onOpen,
+	onClose,
 }: {
 	tenantId: string;
-	/** Opened from a link, such as one in a downloaded report. */
+	/** The open case, from the page address. */
 	linkedId?: string;
-	onLinkClosed: () => void;
+	onOpen: (caseId: string) => void;
+	onClose: () => void;
 }) {
 	const [statusFilter, setStatusFilter] = useState<string>(ALL);
 	const [priorityFilter, setPriorityFilter] = useState<string>(ALL);
 	const [search, setSearch] = useState("");
 	const debouncedSearch = useDebouncedValue(search.trim(), 300);
 	const [page, setPage] = useState(1);
-	const [selectedCase, setSelectedCase] = useState<TmCase | null>(null);
 	const [isCreating, setIsCreating] = useState(false);
 	const linkedQuery = useTmCaseV2Query(tenantId, linkedId);
 
@@ -82,6 +82,12 @@ export function CasesTab({
 	});
 
 	const cases = casesQuery.data?.cases ?? [];
+	// The list row is shown instantly while the detail request resolves.
+	const openCase = linkedId
+		? (linkedQuery.data ??
+			cases.find((item) => item.case_id === linkedId) ??
+			null)
+		: null;
 	const totalPages = casesQuery.data?.total_pages ?? 1;
 	const hasFilters =
 		statusFilter !== ALL || priorityFilter !== ALL || debouncedSearch !== "";
@@ -210,11 +216,11 @@ export function CasesTab({
 												key={item.case_id}
 												className="cursor-pointer"
 												tabIndex={0}
-												onClick={() => setSelectedCase(item)}
+												onClick={() => onOpen(item.case_id)}
 												onKeyDown={(event) => {
 													if (event.key === "Enter" || event.key === " ") {
 														event.preventDefault();
-														setSelectedCase(item);
+														onOpen(item.case_id);
 													}
 												}}
 											>
@@ -277,14 +283,7 @@ export function CasesTab({
 				</p>
 			)}
 
-			<CaseDetailDialog
-				tenantId={tenantId}
-				item={selectedCase ?? linkedQuery.data ?? null}
-				onClose={() => {
-					setSelectedCase(null);
-					onLinkClosed();
-				}}
-			/>
+			<CaseDetailDialog tenantId={tenantId} item={openCase} onClose={onClose} />
 
 			<CreateCaseDialog
 				tenantId={tenantId}
@@ -292,7 +291,7 @@ export function CasesTab({
 				onOpenChange={setIsCreating}
 				onCreated={(created) => {
 					setPage(1);
-					setSelectedCase(created);
+					onOpen(created.case_id);
 				}}
 			/>
 		</div>

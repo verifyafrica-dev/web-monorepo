@@ -70,9 +70,10 @@ function TransactionMonitoringPage() {
 
 	const linkProps = {
 		linkedId: search.id,
-		onLinkClosed: () => {
-			if (search.id) goToTab(activeTab);
-		},
+		// Kept in the address, so going back returns to the item it was opened from.
+		onOpen: (id: string) =>
+			void navigate({ search: { tab: activeTab, id }, resetScroll: false }),
+		onClose: () => goToTab(activeTab),
 	};
 
 	if (!product) return null;

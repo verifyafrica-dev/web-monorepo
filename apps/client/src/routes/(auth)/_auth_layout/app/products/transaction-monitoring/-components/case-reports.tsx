@@ -46,6 +46,7 @@ import {
 	REPORT_STATUS_BADGE_CLASS,
 	titleCase,
 } from "../-data";
+import { ItemLink } from "./item-link";
 import { ReportDocument } from "./report-document";
 import { toastUpdated } from "./sync-toast";
 
@@ -136,6 +137,7 @@ export function CaseReports({
 							key={report.report_id}
 							tenantId={tenantId}
 							report={report}
+							hasOpenLink
 						/>
 					))}
 				</ul>
@@ -149,9 +151,12 @@ export function CaseReports({
 export function ReportCard({
 	tenantId,
 	report,
+	hasOpenLink = false,
 }: {
 	tenantId: string;
 	report: TmReport;
+	/** Links to the report's own dialog, for when it is shown inside a case. */
+	hasOpenLink?: boolean;
 }) {
 	const updateMutation = useUpdateTmReportV2Mutation(tenantId);
 	const downloadMutation = useDownloadTmReportGoamlV2Mutation(tenantId);
@@ -317,6 +322,15 @@ export function ReportCard({
 				>
 					{titleCase(report.status)}
 				</Badge>
+				{hasOpenLink && (
+					<ItemLink
+						tab="reports"
+						id={report.report_id}
+						className="ml-auto text-xs"
+					>
+						Open report
+					</ItemLink>
+				)}
 			</div>
 
 			{isFiled ? (

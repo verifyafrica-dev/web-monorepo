@@ -26,11 +26,11 @@ import type {
 	TmReportListData,
 	TmReportListQuery,
 	TmRuleTemplateListData,
+	TmScoreDetail,
 	TmScoreListData,
 	TmScoreListQuery,
 	TmScorePayload,
 	TmScoreResponse,
-	TmScoreResult,
 	TmTemplateListData,
 	TmTemplateListQuery,
 	TmUpdateCasePayload,
@@ -225,13 +225,13 @@ export const TRANSACTION_MONITORING_V2_API = {
 	SCORE_DETAIL: async (
 		tenantId: string,
 		transactionId: string,
-	): Promise<TmScoreResult> =>
+	): Promise<TmScoreDetail> =>
 		await $http
 			.get(
 				TM_V2_ENDPOINTS.scoreDetail(transactionId),
 				withTenantHeader(tenantId),
 			)
-			.then((res) => unwrapV2Data<TmScoreResult>(res)),
+			.then((res) => unwrapV2Data<TmScoreDetail>(res)),
 
 	CASES: async (
 		tenantId: string,
