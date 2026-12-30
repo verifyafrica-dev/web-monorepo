@@ -1,4 +1,6 @@
+import { defaultStringifySearch } from "@tanstack/react-router";
 import type {
+	TmCase,
 	TmCasePriority,
 	TmCaseStatus,
 	TmCreateCasePayload,
@@ -22,16 +24,28 @@ export const TM_TABS = [
 	"monitors",
 	"scores",
 	"cases",
+	"reports",
 	"playground",
 ] as const;
 export type TmTab = (typeof TM_TABS)[number];
 
 export const tmSearchSchema = z.object({
 	tab: z.enum(TM_TABS).optional(),
+	/** The case, report or transaction to open on that tab. */
+	id: z.string().max(128).optional().catch(undefined),
 });
 
 export type TmSearchParams = z.infer<typeof tmSearchSchema>;
 
+export function getTmItemUrl(
+	tab: "scores" | "cases" | "reports",
+	id: string,
+): string {
+	// The router's own format, which keeps an all-digit transaction id as text.
+	return `${window.location.origin}/app/products/transaction-monitoring${defaultStringifySearch({ tab, id })}`;
+}
+
+/** Changing tab drops the linked item, which only means something on its own tab. */
 export function mergeTmSearchParams(
 	current: TmSearchParams,
 	patch: Partial<TmSearchParams>,
@@ -226,6 +240,92 @@ export function formatCaseStatus(status: string) {
 	return status === "sar_filed" ? "SAR filed" : titleCase(status);
 }
 
+interface CaseFlowAction {
+	label: string;
+	to: TmCaseStatus;
+	/** The natural next step, when there is one. */
+	isPrimary?: boolean;
+}
+
+const CASE_FLOW: Record<
+	TmCaseStatus,
+	{ current: number; description: string; actions: CaseFlowAction[] }
+> = {
+	open: {
+		current: 0,
+		description: "Nobody has started on this case yet.",
+		actions: [
+			{ label: "Start investigating", to: "investigating", isPrimary: true },
+			{ label: "Escalate", to: "escalated" },
+			{ label: "Close case", to: "closed" },
+		],
+	},
+	investigating: {
+		current: 1,
+		description:
+			"Decide whether the activity is suspicious. Draft a report below if it is, escalate it for a second opinion, or close the case if it isn't.",
+		actions: [
+			{ label: "Escalate", to: "escalated" },
+			{ label: "Close case", to: "closed" },
+		],
+	},
+	escalated: {
+		current: 1,
+		description:
+			"Waiting for a senior decision. Draft a report below if the activity is suspicious, or close the case if it isn't.",
+		actions: [
+			{ label: "Return to investigating", to: "investigating" },
+			{ label: "Close case", to: "closed" },
+		],
+	},
+	closed: {
+		current: 2,
+		description: "Closed. Reopen it if something new comes up.",
+		actions: [{ label: "Reopen case", to: "investigating", isPrimary: true }],
+	},
+	sar_filed: {
+		current: 2,
+		description:
+			"A report was filed with the regulator. This case is finished.",
+		actions: [],
+	},
+};
+
+/** How a case's status reads to an analyst. Only offers moves the backend will accept. */
+export function getCaseFlow(
+	item: Pick<TmCase, "status" | "allowed_next_statuses">,
+	hasFiledReport: boolean,
+) {
+	const flow = CASE_FLOW[item.status];
+	const canFinish =
+		hasFiledReport && item.allowed_next_statuses.includes("sar_filed");
+	const actions = flow.actions.filter(({ to }) =>
+		item.allowed_next_statuses.includes(to),
+	);
+	return {
+		steps: [
+			"Open",
+			item.status === "escalated" ? "Escalated" : "Investigating",
+			flow.current === 2 ? formatCaseStatus(item.status) : "Resolved",
+		],
+		current: flow.current,
+		isResolved: flow.current === 2,
+		description: canFinish
+			? "A report has been filed with the regulator, so this case can be finished."
+			: flow.description,
+		actions: canFinish
+			? [
+					{
+						label: "Finish as SAR filed",
+						to: "sar_filed" as const,
+						isPrimary: true,
+					},
+					...actions,
+				]
+			: actions,
+	};
+}
+
 export const REPORT_STATUS_BADGE_CLASS: Record<TmReportStatus, string> = {
 	draft: "border-border bg-muted text-muted-foreground",
 	ready: "border-blue-200 bg-blue-50 text-blue-700",
@@ -235,7 +335,6 @@ export const REPORT_STATUS_BADGE_CLASS: Record<TmReportStatus, string> = {
 /** Button label for moving a report to `status`. */
 export function formatReportAction(status: TmReportStatus) {
 	if (status === "ready") return "Mark ready";
-	if (status === "filed") return "Mark filed";
 	return `Move to ${titleCase(status)}`;
 }
 
@@ -270,6 +369,9 @@ export interface CaseFormState {
 	amount: string;
 	assignee: string;
 	summary: string;
+	transactionIds: string[];
+	/** Typed but not added yet; sent with the rest. */
+	transactionInput: string;
 }
 
 export const EMPTY_CASE_FORM: CaseFormState = {
@@ -280,6 +382,8 @@ export const EMPTY_CASE_FORM: CaseFormState = {
 	amount: "",
 	assignee: "",
 	summary: "",
+	transactionIds: [],
+	transactionInput: "",
 };
 
 export const MAX_CASE_TITLE_LENGTH = 255;
@@ -303,7 +407,14 @@ export const CaseFormSchema = z.object({
 		),
 	assignee: z.union([z.literal(""), z.email("Enter a valid email")]),
 	summary: z.string(),
+	transactionIds: z.array(z.string()),
+	transactionInput: z.string(),
 });
+
+/** Adds the ids in `input` (one, or several split by commas, spaces or lines). */
+export function addTransactionIds(ids: string[], input: string) {
+	return [...new Set([...ids, ...input.split(/[\s,;]+/).filter(Boolean)])];
+}
 
 /** Only sends the optional fields the user actually filled in. */
 export function buildCreateCasePayload(
@@ -313,6 +424,10 @@ export function buildCreateCasePayload(
 	const amount = form.amount.trim();
 	const assignee = form.assignee.trim();
 	const summary = form.summary.trim();
+	const transactionIds = addTransactionIds(
+		form.transactionIds,
+		form.transactionInput,
+	);
 	return {
 		title: form.title.trim(),
 		priority: form.priority,
@@ -321,13 +436,8 @@ export function buildCreateCasePayload(
 		...(amount ? { amount_at_risk: Number(amount) } : {}),
 		...(assignee ? { assignee } : {}),
 		...(summary ? { summary } : {}),
+		...(transactionIds.length > 0 ? { transaction_ids: transactionIds } : {}),
 	};
-}
-
-/** Backend only accepts an email as the assignee. */
-export function isValidAssignee(value: string) {
-	const trimmed = value.trim();
-	return trimmed === "" || z.email().safeParse(trimmed).success;
 }
 
 export function formatSlaDue(value: string | null | undefined) {

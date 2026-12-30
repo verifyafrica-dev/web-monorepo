@@ -3,6 +3,7 @@ import type {
 	TmAddRuleResult,
 	TmBillingSummary,
 	TmCase,
+	TmCaseDetail,
 	TmCaseListData,
 	TmCaseListQuery,
 	TmCreateCasePayload,
@@ -20,11 +21,16 @@ import type {
 	TmOutcomePayload,
 	TmOutcomeResult,
 	TmReport,
+	TmReportDetail,
+	TmReportDocument,
+	TmReportListData,
+	TmReportListQuery,
 	TmRuleTemplateListData,
+	TmScoreDetail,
 	TmScoreListData,
 	TmScoreListQuery,
 	TmScorePayload,
-	TmScoreResult,
+	TmScoreResponse,
 	TmTemplateListData,
 	TmTemplateListQuery,
 	TmUpdateCasePayload,
@@ -64,6 +70,10 @@ const TM_V2_ENDPOINTS = {
 	reports: "/v2/transaction-monitoring/reports/",
 	report: (reportId: string) =>
 		`/v2/transaction-monitoring/reports/${reportId}/`,
+	reportDocument: (reportId: string) =>
+		`/v2/transaction-monitoring/reports/${reportId}/document/`,
+	reportGoaml: (reportId: string) =>
+		`/v2/transaction-monitoring/reports/${reportId}/goaml/`,
 	webhookEvents: "/v2/transaction-monitoring/webhook-events/",
 	retryWebhookEvent: (eventId: string) =>
 		`/v2/transaction-monitoring/webhook-events/${eventId}/retry/`,
@@ -74,6 +84,17 @@ const withTenantHeader = (tenantId: string) => ({
 		[TENANT_ID_HEADER]: tenantId,
 	},
 });
+
+function saveFile(blob: Blob, filename: string) {
+	const url = window.URL.createObjectURL(blob);
+	const link = document.createElement("a");
+	link.href = url;
+	link.download = filename;
+	document.body.appendChild(link);
+	link.click();
+	link.remove();
+	window.URL.revokeObjectURL(url);
+}
 
 export const TRANSACTION_MONITORING_V2_API = {
 	INDUSTRIES: async (tenantId: string): Promise<TmIndustryListData> =>
@@ -163,10 +184,10 @@ export const TRANSACTION_MONITORING_V2_API = {
 	SCORE: async (
 		tenantId: string,
 		data: TmScorePayload,
-	): Promise<TmScoreResult> =>
+	): Promise<TmScoreResponse> =>
 		await $http
 			.post(TM_V2_ENDPOINTS.score, data, withTenantHeader(tenantId))
-			.then((res) => unwrapV2Data<TmScoreResult>(res)),
+			.then((res) => unwrapV2Data<TmScoreResponse>(res)),
 
 	BILLING: async (tenantId: string): Promise<TmBillingSummary> =>
 		await $http
@@ -204,13 +225,13 @@ export const TRANSACTION_MONITORING_V2_API = {
 	SCORE_DETAIL: async (
 		tenantId: string,
 		transactionId: string,
-	): Promise<TmScoreResult> =>
+	): Promise<TmScoreDetail> =>
 		await $http
 			.get(
 				TM_V2_ENDPOINTS.scoreDetail(transactionId),
 				withTenantHeader(tenantId),
 			)
-			.then((res) => unwrapV2Data<TmScoreResult>(res)),
+			.then((res) => unwrapV2Data<TmScoreDetail>(res)),
 
 	CASES: async (
 		tenantId: string,
@@ -228,10 +249,10 @@ export const TRANSACTION_MONITORING_V2_API = {
 			.post(TM_V2_ENDPOINTS.cases, data, withTenantHeader(tenantId))
 			.then((res) => unwrapV2Data<TmCase>(res)),
 
-	CASE: async (tenantId: string, caseId: string): Promise<TmCase> =>
+	CASE: async (tenantId: string, caseId: string): Promise<TmCaseDetail> =>
 		await $http
 			.get(TM_V2_ENDPOINTS.case(caseId), withTenantHeader(tenantId))
-			.then((res) => unwrapV2Data<TmCase>(res)),
+			.then((res) => unwrapV2Data<TmCaseDetail>(res)),
 
 	UPDATE_CASE: async (
 		tenantId: string,
@@ -244,14 +265,14 @@ export const TRANSACTION_MONITORING_V2_API = {
 
 	REPORTS: async (
 		tenantId: string,
-		params?: { case_id?: string },
-	): Promise<{ count: number; reports: TmReport[] }> =>
+		params?: TmReportListQuery,
+	): Promise<TmReportListData> =>
 		await $http
 			.get(TM_V2_ENDPOINTS.reports, {
 				...withTenantHeader(tenantId),
 				params,
 			})
-			.then((res) => unwrapV2Data<{ count: number; reports: TmReport[] }>(res)),
+			.then((res) => unwrapV2Data<TmReportListData>(res)),
 
 	CREATE_REPORT: async (
 		tenantId: string,
@@ -261,10 +282,37 @@ export const TRANSACTION_MONITORING_V2_API = {
 			.post(TM_V2_ENDPOINTS.reports, data, withTenantHeader(tenantId))
 			.then((res) => unwrapV2Data<TmReport>(res)),
 
-	REPORT: async (tenantId: string, reportId: string): Promise<TmReport> =>
+	REPORT: async (tenantId: string, reportId: string): Promise<TmReportDetail> =>
 		await $http
 			.get(TM_V2_ENDPOINTS.report(reportId), withTenantHeader(tenantId))
-			.then((res) => unwrapV2Data<TmReport>(res)),
+			.then((res) => unwrapV2Data<TmReportDetail>(res)),
+
+	/** Downloads the goAML XML file the regulator's portal takes. */
+	DOWNLOAD_REPORT_GOAML: async (
+		tenantId: string,
+		report: TmReport,
+	): Promise<void> => {
+		// No `responseType`, so an error still arrives as readable JSON.
+		const xml = await $http
+			.get(
+				TM_V2_ENDPOINTS.reportGoaml(report.report_id),
+				withTenantHeader(tenantId),
+			)
+			.then((res) => res.data as string);
+		saveFile(
+			new Blob([xml], { type: "application/xml" }),
+			`goaml-${report.type.toLowerCase()}-${report.report_id}.xml`,
+		);
+	},
+
+	/** Everything the printed copy of a report shows. */
+	REPORT_DOCUMENT: async (
+		tenantId: string,
+		reportId: string,
+	): Promise<TmReportDocument> =>
+		await $http
+			.get(TM_V2_ENDPOINTS.reportDocument(reportId), withTenantHeader(tenantId))
+			.then((res) => unwrapV2Data<TmReportDocument>(res)),
 
 	UPDATE_REPORT: async (
 		tenantId: string,

@@ -39,10 +39,13 @@ import {
 	formatCaseStatus,
 	formatDateTime,
 	formatSlaDue,
-	isValidAssignee,
 	titleCase,
+	VERDICT_BADGE_CLASS,
 } from "../-data";
+import { AssigneeSelect } from "./assignee-select";
 import { CaseReports } from "./case-reports";
+import { CaseStatusFlow } from "./case-status-flow";
+import { ItemLink } from "./item-link";
 import { toastUpdated } from "./sync-toast";
 
 interface CaseDetailDialogProps {
@@ -59,7 +62,7 @@ export function CaseDetailDialog({
 }: CaseDetailDialogProps) {
 	return (
 		<Dialog open={item !== null} onOpenChange={(open) => !open && onClose()}>
-			<DialogContent className="max-w-2xl">
+			<DialogContent className="sm:max-w-3xl">
 				{item && (
 					<CaseDetailBody
 						key={item.case_id}
@@ -82,14 +85,28 @@ function CaseDetailBody({
 	const caseQuery = useTmCaseV2Query(tenantId, listItem.case_id);
 	const updateMutation = useUpdateTmCaseV2Mutation(tenantId);
 	const item = caseQuery.data ?? listItem;
+	const transactions = new Map(
+		caseQuery.data?.transactions?.map((entry) => [entry.transaction_id, entry]),
+	);
 
-	const [priority, setPriority] = useState<TmCasePriority>(listItem.priority);
-	const [assignee, setAssignee] = useState(listItem.assignee ?? "");
-	const [summary, setSummary] = useState(listItem.summary ?? "");
+	// Null until edited, so values that arrive with the detail request show up.
+	const [priorityEdit, setPriority] = useState<TmCasePriority | null>(null);
+	const [assigneeEdit, setAssignee] = useState<string | null>(null);
+	const [summaryEdit, setSummary] = useState<string | null>(null);
+	const priority = priorityEdit ?? item.priority;
+	const assignee = assigneeEdit ?? item.assignee ?? "";
+	const summary = summaryEdit ?? item.summary ?? "";
+	const triggeredRules = new Set(
+		caseQuery.data?.transactions?.flatMap((entry) =>
+			entry.reasons.map((reason) => reason.signal),
+		),
+	);
+	const isAutomaticSummary =
+		summary !== "" &&
+		summary.split("; ").every((rule) => triggeredRules.has(rule));
 	const [newTransactionId, setNewTransactionId] = useState("");
 	const [hasFiledReport, setHasFiledReport] = useState(false);
 
-	const assigneeInvalid = !isValidAssignee(assignee);
 	const trimmedTransactionId = newTransactionId.trim();
 
 	function buildEditPayload(): TmUpdateCasePayload {
@@ -110,7 +127,7 @@ function CaseDetailBody({
 	const isDirty = Object.keys(editPayload).length > 0;
 
 	function handleSave() {
-		if (!isDirty || assigneeInvalid) return;
+		if (!isDirty) return;
 		updateMutation.mutate(
 			{ caseId: item.case_id, payload: editPayload },
 			{
@@ -138,8 +155,11 @@ function CaseDetailBody({
 
 	return (
 		<>
-			<DialogHeader>
-				<DialogTitle>{item.title}</DialogTitle>
+			{/* Room on the right for the close button. */}
+			<DialogHeader className="pr-10">
+				<DialogTitle className="leading-snug break-words">
+					{item.title}
+				</DialogTitle>
 				<DialogDescription className="flex flex-wrap items-center gap-2">
 					<Badge
 						variant="outline"
@@ -147,11 +167,17 @@ function CaseDetailBody({
 					>
 						{formatCaseStatus(item.status)}
 					</Badge>
+					<Badge
+						variant="outline"
+						className={cn(CASE_PRIORITY_BADGE_CLASS[item.priority])}
+					>
+						{titleCase(item.priority)} priority
+					</Badge>
 					<span className="font-mono text-xs">{item.case_id}</span>
 				</DialogDescription>
 			</DialogHeader>
 
-			<div className="flex max-h-[65vh] flex-col gap-6 overflow-y-auto px-0.5 text-sm">
+			<div className="flex max-h-[70dvh] flex-col gap-6 overflow-y-auto px-0.5 text-sm">
 				<dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
 					<Field label="Amount at risk">
 						{formatAmount(item.amount_at_risk)}
@@ -161,37 +187,12 @@ function CaseDetailBody({
 					<Field label="Opened">{formatDateTime(item.created_at)}</Field>
 				</dl>
 
-				<section className="flex flex-col gap-3">
-					<h3 className="text-sm font-semibold">Status</h3>
-					{item.allowed_next_statuses.length > 0 ? (
-						<div className="flex flex-wrap items-center gap-2">
-							{/* Only transitions the backend will accept. */}
-							{item.allowed_next_statuses.map((status) => (
-								<Button
-									key={status}
-									type="button"
-									size="sm"
-									variant="outline"
-									disabled={updateMutation.isPending}
-									onClick={() => handleStatus(status)}
-								>
-									Move to {formatCaseStatus(status)}
-								</Button>
-							))}
-						</div>
-					) : (
-						<p className="text-xs text-muted-foreground">
-							No further status changes are available.
-						</p>
-					)}
-					{item.allowed_next_statuses.includes("sar_filed") && (
-						<p className="text-xs text-muted-foreground">
-							{hasFiledReport
-								? "A report is filed, so this case can be marked SAR filed."
-								: "SAR filed needs at least one filed report. Draft a report below and mark it filed first."}
-						</p>
-					)}
-				</section>
+				<CaseStatusFlow
+					item={item}
+					hasFiledReport={hasFiledReport}
+					isPending={updateMutation.isPending}
+					onMove={handleStatus}
+				/>
 
 				<section className="flex flex-col gap-4">
 					<h3 className="text-sm font-semibold">Details</h3>
@@ -213,31 +214,15 @@ function CaseDetailBody({
 									))}
 								</SelectContent>
 							</Select>
-							<Badge
-								variant="outline"
-								className={cn(
-									"w-fit",
-									CASE_PRIORITY_BADGE_CLASS[item.priority],
-								)}
-							>
-								Current: {titleCase(item.priority)}
-							</Badge>
 						</div>
 						<div className="flex flex-col gap-2">
-							<Label htmlFor="tm-case-edit-assignee">Assignee email</Label>
-							<Input
+							<Label htmlFor="tm-case-edit-assignee">Assignee</Label>
+							<AssigneeSelect
 								id="tm-case-edit-assignee"
-								type="email"
+								tenantId={tenantId}
 								value={assignee}
-								aria-invalid={assigneeInvalid}
-								placeholder="analyst@company.com"
-								onChange={(event) => setAssignee(event.target.value)}
+								onChange={setAssignee}
 							/>
-							{assigneeInvalid && (
-								<p className="text-xs text-destructive">
-									Enter a valid email address.
-								</p>
-							)}
 						</div>
 					</div>
 
@@ -247,8 +232,17 @@ function CaseDetailBody({
 							id="tm-case-edit-summary"
 							rows={3}
 							value={summary}
+							aria-describedby="tm-case-edit-summary-hint"
 							onChange={(event) => setSummary(event.target.value)}
 						/>
+						<p
+							id="tm-case-edit-summary-hint"
+							className="text-xs text-muted-foreground"
+						>
+							{isAutomaticSummary
+								? "Filled in automatically from the rules this case's transactions triggered. Edit it to add your own notes."
+								: "Your team's notes on what happened and why it matters."}
+						</p>
 					</div>
 
 					<div className="flex flex-col gap-2">
@@ -256,12 +250,52 @@ function CaseDetailBody({
 							Linked transactions ({item.transaction_ids.length})
 						</Label>
 						{item.transaction_ids.length > 0 ? (
-							<ul className="flex max-h-28 flex-col gap-1 overflow-y-auto rounded-lg border p-2 font-mono text-xs">
-								{item.transaction_ids.map((id) => (
-									<li key={id} className="truncate">
-										{id}
-									</li>
-								))}
+							<ul className="flex max-h-56 flex-col divide-y overflow-y-auto rounded-lg border text-xs">
+								{item.transaction_ids.map((id) => {
+									const scored = transactions.get(id);
+									return (
+										<li key={id} className="flex flex-col gap-1 p-2">
+											<ItemLink
+												tab="scores"
+												id={id}
+												className="w-fit font-mono"
+											>
+												{id}
+											</ItemLink>
+											{scored && (
+												<>
+													<div className="flex flex-wrap items-center gap-2">
+														<Badge
+															variant="outline"
+															className={cn(
+																VERDICT_BADGE_CLASS[scored.verdict],
+															)}
+														>
+															{titleCase(scored.verdict)}
+														</Badge>
+														<span>
+															{formatAmount(scored.amount)} {scored.currency}
+														</span>
+														<span className="text-muted-foreground">
+															Score {scored.overall_score ?? "—"}
+															{scored.customer_ref
+																? ` · ${scored.customer_ref}`
+																: ""}
+															{` · ${formatDateTime(scored.scored_at)}`}
+														</span>
+													</div>
+													{scored.reasons.length > 0 && (
+														<p className="text-muted-foreground">
+															{scored.reasons
+																.map((reason) => reason.signal)
+																.join("; ")}
+														</p>
+													)}
+												</>
+											)}
+										</li>
+									);
+								})}
 							</ul>
 						) : (
 							<p className="text-xs text-muted-foreground">
@@ -280,7 +314,7 @@ function CaseDetailBody({
 						<Button
 							type="button"
 							size="sm"
-							disabled={!isDirty || assigneeInvalid || updateMutation.isPending}
+							disabled={!isDirty || updateMutation.isPending}
 							onClick={handleSave}
 						>
 							{updateMutation.isPending ? "Saving…" : "Save changes"}

@@ -5,13 +5,6 @@ import {
 	useLocation,
 } from "@tanstack/react-router";
 import { getV2ErrorMessage } from "@verifyafrica/api-client/http/shared";
-import { Loader2Icon } from "lucide-react";
-import { useEffect, useRef } from "react";
-import { toast } from "sonner";
-import {
-	useMeV2Query,
-	useUserV2LogoutMutation,
-} from "#/api/http/v2/users/users.hooks";
 import {
 	Avatar,
 	AvatarFallback,
@@ -28,15 +21,22 @@ import {
 	SidebarProvider,
 	SidebarTrigger,
 } from "@verifyafrica/ui/components/ui/sidebar";
-import { AppSidebar } from "#/components/app-sidebar";
-import { PresenceConnector } from "#/components/presence-connector";
-import { TestModeBanner } from "#/components/environment-mode-switcher";
-import { EnvironmentSwitchOverlay } from "#/components/environment-switch-overlay";
 import { deleteAllCookies } from "@verifyafrica/ui/lib/cookies";
 import { buildLoginRedirectUrl } from "@verifyafrica/ui/lib/redirect";
+import { Loader2Icon } from "lucide-react";
+import { useEffect, useRef } from "react";
+import { toast } from "sonner";
+import {
+	useMeV2Query,
+	useUserV2LogoutMutation,
+} from "#/api/http/v2/users/users.hooks";
+import { AppSidebar } from "#/components/app-sidebar";
+import { TestModeBanner } from "#/components/environment-mode-switcher";
+import { EnvironmentSwitchOverlay } from "#/components/environment-switch-overlay";
+import { PresenceConnector } from "#/components/presence-connector";
 import { isTestAccountBlockedError } from "#/lib/test-account-blocked";
-import { useAuthStore } from "#/stores/auth-store";
 import { getUserInitials } from "#/lib/user";
+import { useAuthStore } from "#/stores/auth-store";
 
 export const Route = createFileRoute("/(auth)/_auth_layout")({
 	head: () => ({
@@ -118,44 +118,39 @@ function AuthLayout() {
 	return (
 		<SidebarProvider>
 			<EnvironmentSwitchOverlay />
-			<PresenceConnector
-				enabled={Boolean(user?.id)}
-				listenForAdminUpdates
-			/>
+			<PresenceConnector enabled={Boolean(user?.id)} listenForAdminUpdates />
 			<AppSidebar />
 			<SidebarInset className="min-w-0">
 				<TestModeBanner />
-				<header className="flex min-h-14 items-center gap-2 border-b px-4 justify-between">
+				{/* Fixed height: StickyTabsBar pins directly below this header. */}
+				<header
+					data-slot="app-header"
+					className="sticky top-0 z-9 flex h-14 shrink-0 items-center gap-2 border-b bg-background px-4 justify-between"
+				>
 					<SidebarTrigger />
 					<Popover>
 						<PopoverTrigger asChild>
 							<button
 								type="button"
-								className="flex items-center gap-4 rounded-lg text-left outline-none transition-opacity hover:opacity-80 focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
+								className="flex min-w-0 items-center gap-4 rounded-lg text-left outline-none transition-opacity hover:opacity-80 focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
 							>
 								<Avatar>
 									{user?.avatar_url ? (
-										<AvatarImage
-											src={user.avatar_url}
-											alt={displayName}
-										/>
+										<AvatarImage src={user.avatar_url} alt={displayName} />
 									) : null}
 									<AvatarFallback>{initials}</AvatarFallback>
 								</Avatar>
-								<div>
-									<p className="text-sm font-semibold capitalize">
+								<div className="min-w-0">
+									<p className="truncate text-sm font-semibold capitalize">
 										{displayName}
 									</p>
-									<p className="text-sm font-medium text-muted-foreground">
+									<p className="truncate text-sm font-medium text-muted-foreground">
 										{user?.email}
 									</p>
 								</div>
 							</button>
 						</PopoverTrigger>
-						<PopoverContent
-							align="end"
-							className="w-40 gap-0 p-1"
-						>
+						<PopoverContent align="end" className="w-40 gap-0 p-1">
 							<Button
 								variant="ghost"
 								size="sm"
@@ -176,7 +171,8 @@ function AuthLayout() {
 						</PopoverContent>
 					</Popover>
 				</header>
-				<div className="flex min-w-0 flex-1 flex-col p-4">
+				{/* Isolated so nothing in the page can sit on top of the header. */}
+				<div className="isolate flex min-w-0 flex-1 flex-col p-4">
 					<Outlet />
 				</div>
 			</SidebarInset>

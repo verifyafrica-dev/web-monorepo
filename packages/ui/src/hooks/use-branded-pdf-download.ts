@@ -14,11 +14,26 @@ type UseBrandedPdfDownloadOptions = {
 
 type DownloadPdfOptions = {
 	filename: string;
+	/** Where this document lives in the app. Shown in the footer as a link. */
+	sourceUrl?: string;
+};
+
+const createFooterLink = (href: string, text: string) => {
+	const link = document.createElement("a");
+	link.href = href;
+	link.textContent = text;
+	link.style.color = "#1d4ed8";
+	link.style.textDecoration = "underline";
+	return link;
 };
 
 const applyBrandingToPdfClone = (
 	clone: HTMLElement,
-	{ supportEmail, logoSrc }: { supportEmail: string; logoSrc: string },
+	{
+		supportEmail,
+		logoSrc,
+		sourceUrl,
+	}: { supportEmail: string; logoSrc: string; sourceUrl?: string },
 ) => {
 	const brandingHeader = document.createElement("div");
 	brandingHeader.style.display = "flex";
@@ -44,8 +59,22 @@ const applyBrandingToPdfClone = (
 
 	const footerText = document.createElement("p");
 	footerText.style.margin = "0";
-	footerText.textContent = `Need help? Contact us: ${supportEmail}`;
+	footerText.append(
+		"Need help? Contact us: ",
+		createFooterLink(`mailto:${supportEmail}`, supportEmail),
+	);
 	brandingFooter.appendChild(footerText);
+
+	if (sourceUrl) {
+		const source = document.createElement("p");
+		source.style.margin = "6px 0 0";
+		source.style.wordBreak = "break-all";
+		source.append(
+			`${new Date().toLocaleString()} · `,
+			createFooterLink(sourceUrl, sourceUrl),
+		);
+		brandingFooter.appendChild(source);
+	}
 
 	clone.prepend(brandingHeader);
 	clone.appendChild(brandingFooter);
@@ -62,7 +91,7 @@ export const useBrandedPdfDownload = (
 		options?.errorMessage ?? "Failed to download PDF. Please try again.";
 
 	const downloadPdf = useCallback(
-		async ({ filename }: DownloadPdfOptions) => {
+		async ({ filename, sourceUrl }: DownloadPdfOptions) => {
 			if (!targetRef.current) {
 				return;
 			}
@@ -72,7 +101,11 @@ export const useBrandedPdfDownload = (
 				await generatePDFWithColorSupport(targetRef, {
 					filename,
 					onClone: (clone) => {
-						applyBrandingToPdfClone(clone, { supportEmail, logoSrc });
+						applyBrandingToPdfClone(clone, {
+							supportEmail,
+							logoSrc,
+							sourceUrl,
+						});
 					},
 				});
 			} catch {

@@ -1,18 +1,17 @@
 import { BroadcastIcon, BuildingsIcon, UsersIcon } from "@phosphor-icons/react";
 import { createFileRoute } from "@tanstack/react-router";
-import { Fragment, useMemo, useState } from "react";
-import { z } from "zod";
-import {
-	usePresenceActiveTenantsQuery,
-	usePresenceActiveUsersQuery,
-} from "#/api/http/v2/presence/presence.hooks";
 import type {
 	PresenceActiveTenant,
 	PresenceActiveUser,
 	PresenceConnection,
 } from "@verifyafrica/api-client/http/v2/presence/presence.types";
 import { Badge } from "@verifyafrica/ui/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@verifyafrica/ui/components/ui/card";
+import {
+	Card,
+	CardContent,
+	CardHeader,
+	CardTitle,
+} from "@verifyafrica/ui/components/ui/card";
 import { Skeleton } from "@verifyafrica/ui/components/ui/skeleton";
 import {
 	Table,
@@ -22,8 +21,20 @@ import {
 	TableHeader,
 	TableRow,
 } from "@verifyafrica/ui/components/ui/table";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@verifyafrica/ui/components/ui/tabs";
+import {
+	Tabs,
+	TabsContent,
+	TabsList,
+	TabsTrigger,
+} from "@verifyafrica/ui/components/ui/tabs";
 import { createSkeletonKeys } from "@verifyafrica/ui/lib/skeleton-keys";
+import { Fragment, useMemo, useState } from "react";
+import { z } from "zod";
+import {
+	usePresenceActiveTenantsQuery,
+	usePresenceActiveUsersQuery,
+} from "#/api/http/v2/presence/presence.hooks";
+import { StickyTabsBar } from "#/components/sticky-tabs-bar";
 import { formatTenantDate } from "../tenants/-data";
 
 const activeSearchSchema = z.object({
@@ -44,8 +55,13 @@ export const Route = createFileRoute("/(auth)/_auth_layout/app/active/")({
 	component: ActivePresencePage,
 });
 
-function displayName(user: Pick<PresenceActiveUser, "first_name" | "last_name" | "email">) {
-	const name = [user.first_name, user.last_name].filter(Boolean).join(" ").trim();
+function displayName(
+	user: Pick<PresenceActiveUser, "first_name" | "last_name" | "email">,
+) {
+	const name = [user.first_name, user.last_name]
+		.filter(Boolean)
+		.join(" ")
+		.trim();
 	return name || user.email;
 }
 
@@ -85,7 +101,8 @@ function ActivePresencePage() {
 					<h1 className="text-2xl font-semibold tracking-tight">Active</h1>
 				</div>
 				<p className="text-sm text-muted-foreground">
-					Realtime presence for signed-in users and tenants, including device details.
+					Realtime presence for signed-in users and tenants, including device
+					details.
 				</p>
 			</div>
 
@@ -96,7 +113,9 @@ function ActivePresencePage() {
 							Open connections
 						</CardTitle>
 					</CardHeader>
-					<CardContent className="text-2xl font-semibold">{totalConnections}</CardContent>
+					<CardContent className="text-2xl font-semibold">
+						{totalConnections}
+					</CardContent>
 				</Card>
 				<Card>
 					<CardHeader className="pb-2">
@@ -104,7 +123,9 @@ function ActivePresencePage() {
 							Active users
 						</CardTitle>
 					</CardHeader>
-					<CardContent className="text-2xl font-semibold">{users.length}</CardContent>
+					<CardContent className="text-2xl font-semibold">
+						{users.length}
+					</CardContent>
 				</Card>
 				<Card>
 					<CardHeader className="pb-2">
@@ -112,7 +133,9 @@ function ActivePresencePage() {
 							Active tenants
 						</CardTitle>
 					</CardHeader>
-					<CardContent className="text-2xl font-semibold">{tenants.length}</CardContent>
+					<CardContent className="text-2xl font-semibold">
+						{tenants.length}
+					</CardContent>
 				</Card>
 			</div>
 
@@ -128,16 +151,18 @@ function ActivePresencePage() {
 					});
 				}}
 			>
-				<TabsList>
-					<TabsTrigger value="users" className="gap-2">
-						<UsersIcon className="size-4" />
-						Users
-					</TabsTrigger>
-					<TabsTrigger value="tenants" className="gap-2">
-						<BuildingsIcon className="size-4" />
-						Tenants
-					</TabsTrigger>
-				</TabsList>
+				<StickyTabsBar activeTab={tab}>
+					<TabsList>
+						<TabsTrigger value="users" className="gap-2">
+							<UsersIcon className="size-4" />
+							Users
+						</TabsTrigger>
+						<TabsTrigger value="tenants" className="gap-2">
+							<BuildingsIcon className="size-4" />
+							Tenants
+						</TabsTrigger>
+					</TabsList>
+				</StickyTabsBar>
 
 				<TabsContent value="users" className="mt-4">
 					<ActiveUsersTable
@@ -145,7 +170,9 @@ function ActivePresencePage() {
 						users={users}
 						expandedUserId={expandedUserId}
 						onToggle={(userId) =>
-							setExpandedUserId((current) => (current === userId ? null : userId))
+							setExpandedUserId((current) =>
+								current === userId ? null : userId,
+							)
 						}
 						skeletonKeys={skeletonKeys}
 					/>
@@ -219,7 +246,10 @@ function ActiveUsersTable({
 
 					{!isLoading && users.length === 0 ? (
 						<TableRow>
-							<TableCell colSpan={5} className="h-24 text-center text-muted-foreground">
+							<TableCell
+								colSpan={5}
+								className="h-24 text-center text-muted-foreground"
+							>
 								No active users right now.
 							</TableCell>
 						</TableRow>
@@ -329,7 +359,10 @@ function ActiveTenantsTable({
 
 					{!isLoading && tenants.length === 0 ? (
 						<TableRow>
-							<TableCell colSpan={4} className="h-24 text-center text-muted-foreground">
+							<TableCell
+								colSpan={4}
+								className="h-24 text-center text-muted-foreground"
+							>
 								No active tenants right now.
 							</TableCell>
 						</TableRow>
@@ -351,9 +384,7 @@ function ActiveTenantsTable({
 											</Badge>
 										</TableCell>
 										<TableCell>
-											<Badge variant="outline">
-												{tenant.connection_count}
-											</Badge>
+											<Badge variant="outline">{tenant.connection_count}</Badge>
 										</TableCell>
 										<TableCell className="pr-4">
 											{tenant.last_seen_at

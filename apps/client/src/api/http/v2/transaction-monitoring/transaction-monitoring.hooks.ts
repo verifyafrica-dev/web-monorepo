@@ -1,5 +1,4 @@
 import {
-	keepPreviousData,
 	type UseQueryResult,
 	useMutation,
 	useQuery,
@@ -8,7 +7,7 @@ import {
 
 import type {
 	TmBillingSummary,
-	TmCase,
+	TmCaseDetail,
 	TmCaseListData,
 	TmCaseListQuery,
 	TmCreateCasePayload,
@@ -23,11 +22,14 @@ import type {
 	TmMonitorRuleListData,
 	TmOutcomePayload,
 	TmReport,
+	TmReportDetail,
+	TmReportListData,
+	TmReportListQuery,
 	TmRuleTemplateListData,
+	TmScoreDetail,
 	TmScoreListData,
 	TmScoreListQuery,
 	TmScorePayload,
-	TmScoreResult,
 	TmTemplateListData,
 	TmUpdateCasePayload,
 	TmUpdateMonitorPayload,
@@ -43,6 +45,20 @@ import { TRANSACTION_MONITORING_V2_API } from "./transaction-monitoring.api";
 /** Catalog + templates change rarely (admin-managed), so cache them longer. */
 const TM_CATALOG_STALE_TIME = 5 * 60_000;
 const TM_STALE_TIME = 30_000;
+
+/**
+ * Keeps the last page on screen while the next one loads, but never across
+ * organizations: one must not see the other's rows after switching.
+ */
+export const keepTenantData =
+	(tenantId: string | undefined) =>
+	<TData>(
+		previousData: TData | undefined,
+		previousQuery: { queryKey: readonly unknown[] } | undefined,
+	): TData | undefined =>
+		tenantId && previousQuery?.queryKey.includes(tenantId)
+			? previousData
+			: undefined;
 
 export const TM_V2_QUERY_KEYS = {
 	all: ["transaction-monitoring-v2"] as const,
@@ -70,6 +86,16 @@ export const TM_V2_QUERY_KEYS = {
 			"reports",
 			tenantId,
 			caseId ?? "all",
+		] as const,
+	reportList: (tenantId: string, params: TmReportListQuery) =>
+		["transaction-monitoring-v2", "reports", "list", tenantId, params] as const,
+	report: (tenantId: string, reportId: string) =>
+		[
+			"transaction-monitoring-v2",
+			"reports",
+			"detail",
+			tenantId,
+			reportId,
 		] as const,
 	billing: (tenantId: string) =>
 		["transaction-monitoring-v2", "billing", tenantId] as const,
@@ -205,7 +231,7 @@ export const useTmCasesV2Query = (
 		},
 		enabled: enabled && Boolean(tenantId),
 		staleTime: TM_STALE_TIME,
-		placeholderData: keepPreviousData,
+		placeholderData: keepTenantData(tenantId),
 	});
 
 export const useTmIndustriesV2Query = (
@@ -228,8 +254,8 @@ export const useTmCaseV2Query = (
 	tenantId: string | undefined,
 	caseId: string | undefined,
 	enabled = true,
-): UseQueryResult<TmCase> =>
-	useQuery<TmCase>({
+): UseQueryResult<TmCaseDetail> =>
+	useQuery<TmCaseDetail>({
 		queryKey: useOrganizationQueryKey(
 			TM_V2_QUERY_KEYS.case(tenantId ?? "", caseId ?? ""),
 		),
@@ -256,15 +282,15 @@ export const useTmScoresV2Query = (
 		},
 		enabled: enabled && Boolean(tenantId),
 		staleTime: TM_STALE_TIME,
-		placeholderData: keepPreviousData,
+		placeholderData: keepTenantData(tenantId),
 	});
 
 export const useTmScoreV2Query = (
 	tenantId: string | undefined,
 	transactionId: string | undefined,
 	enabled = true,
-): UseQueryResult<TmScoreResult> =>
-	useQuery<TmScoreResult>({
+): UseQueryResult<TmScoreDetail> =>
+	useQuery<TmScoreDetail>({
 		queryKey: useOrganizationQueryKey(
 			TM_V2_QUERY_KEYS.score(tenantId ?? "", transactionId ?? ""),
 		),
@@ -295,7 +321,7 @@ export const useTmWebhookEventsV2Query = (
 		},
 		enabled: enabled && Boolean(tenantId),
 		staleTime: TM_STALE_TIME,
-		placeholderData: keepPreviousData,
+		placeholderData: keepTenantData(tenantId),
 	});
 
 /**
@@ -441,6 +467,7 @@ export const useUpdateTmCaseV2Mutation = (tenantId: string) => {
 		}) => TRANSACTION_MONITORING_V2_API.UPDATE_CASE(tenantId, caseId, payload),
 		onSuccess: () => {
 			void invalidate("cases");
+			void invalidate("scores");
 			void invalidate("webhook-events");
 		},
 	});
@@ -453,6 +480,7 @@ export const useCreateTmCaseV2Mutation = (tenantId: string) => {
 			TRANSACTION_MONITORING_V2_API.CREATE_CASE(tenantId, payload),
 		onSuccess: () => {
 			void invalidate("cases");
+			void invalidate("scores");
 			void invalidate("webhook-events");
 		},
 	});
@@ -463,7 +491,7 @@ export const useTmReportsV2Query = (
 	caseId: string | undefined,
 	enabled = true,
 ) =>
-	useQuery<{ count: number; reports: TmReport[] }>({
+	useQuery<TmReportListData>({
 		queryKey: useOrganizationQueryKey(
 			TM_V2_QUERY_KEYS.reports(tenantId ?? "", caseId),
 		),
@@ -477,6 +505,48 @@ export const useTmReportsV2Query = (
 		staleTime: TM_STALE_TIME,
 	});
 
+/** Every report the organization has drafted, on any case. */
+export const useTmReportListV2Query = (
+	tenantId: string,
+	params: TmReportListQuery,
+) =>
+	useQuery<TmReportListData>({
+		queryKey: useOrganizationQueryKey(
+			TM_V2_QUERY_KEYS.reportList(tenantId, params),
+		),
+		queryFn: () => TRANSACTION_MONITORING_V2_API.REPORTS(tenantId, params),
+		placeholderData: keepTenantData(tenantId),
+		staleTime: TM_STALE_TIME,
+	});
+
+export const useDownloadTmReportGoamlV2Mutation = (tenantId: string) =>
+	useMutation({
+		mutationFn: (report: TmReport) =>
+			TRANSACTION_MONITORING_V2_API.DOWNLOAD_REPORT_GOAML(tenantId, report),
+	});
+
+/** Fetched on demand, so the printed copy is always up to date. */
+export const useTmReportDocumentV2Mutation = (tenantId: string) =>
+	useMutation({
+		mutationFn: (reportId: string) =>
+			TRANSACTION_MONITORING_V2_API.REPORT_DOCUMENT(tenantId, reportId),
+	});
+
+/** One report with its NFIU check and the goAML codes that can be chosen. */
+export const useTmReportV2Query = (
+	tenantId: string,
+	reportId: string,
+	enabled = true,
+) =>
+	useQuery<TmReportDetail>({
+		queryKey: useOrganizationQueryKey(
+			TM_V2_QUERY_KEYS.report(tenantId, reportId),
+		),
+		queryFn: () => TRANSACTION_MONITORING_V2_API.REPORT(tenantId, reportId),
+		enabled,
+		staleTime: TM_STALE_TIME,
+	});
+
 export const useCreateTmReportV2Mutation = (tenantId: string) => {
 	const invalidate = useInvalidateTm();
 	return useMutation({
@@ -484,6 +554,7 @@ export const useCreateTmReportV2Mutation = (tenantId: string) => {
 			TRANSACTION_MONITORING_V2_API.CREATE_REPORT(tenantId, payload),
 		onSuccess: () => {
 			void invalidate("reports");
+			void invalidate("scores");
 			void invalidate("cases");
 		},
 	});
@@ -500,9 +571,9 @@ export const useUpdateTmReportV2Mutation = (tenantId: string) => {
 			payload: TmUpdateReportPayload;
 		}) =>
 			TRANSACTION_MONITORING_V2_API.UPDATE_REPORT(tenantId, reportId, payload),
-		// Filing a report emits `tm.report.updated` and unlocks SAR filed on the case.
 		onSuccess: () => {
 			void invalidate("cases");
+			void invalidate("scores");
 			void invalidate("reports");
 			void invalidate("webhook-events");
 		},

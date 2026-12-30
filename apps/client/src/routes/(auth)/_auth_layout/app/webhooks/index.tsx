@@ -19,8 +19,6 @@ import {
 } from "@verifyafrica/config/domains";
 import { Badge } from "@verifyafrica/ui/components/ui/badge";
 import { Button } from "@verifyafrica/ui/components/ui/button";
-import { env } from "#/config/env";
-import { useApiModeStore } from "#/stores/api-mode-store";
 import {
 	Card,
 	CardContent,
@@ -50,7 +48,10 @@ import {
 	useTenantWebhookV2Query,
 	useUpdateTenantApiKeyV2Mutation,
 } from "#/api/http/v2/tenants/tenants.hooks";
+import { StickyTabsBar } from "#/components/sticky-tabs-bar";
 import { CodeBlock } from "#/components/ui-extended/code-block";
+import { env } from "#/config/env";
+import { useApiModeStore } from "#/stores/api-mode-store";
 import { DashboardOnboarding } from "../-components/dashboard-onboarding";
 import { shouldShowDashboardOnboarding } from "../-data";
 import { useCurrentTenant } from "../team/-data";
@@ -115,16 +116,18 @@ function WebhooksPage() {
 				onValueChange={handleTabChange}
 				className="flex w-full flex-col gap-6"
 			>
-				<TabsList>
-					<TabsTrigger value="configuration">
-						<LinkSimpleIcon />
-						Configuration
-					</TabsTrigger>
-					<TabsTrigger value="deliveries">
-						<ListBulletsIcon />
-						Deliveries
-					</TabsTrigger>
-				</TabsList>
+				<StickyTabsBar activeTab={activeTab}>
+					<TabsList>
+						<TabsTrigger value="configuration">
+							<LinkSimpleIcon />
+							Configuration
+						</TabsTrigger>
+						<TabsTrigger value="deliveries">
+							<ListBulletsIcon />
+							Deliveries
+						</TabsTrigger>
+					</TabsList>
+				</StickyTabsBar>
 
 				<TabsContent value="configuration" className="flex flex-col gap-6">
 					<ConfigurationTab />
@@ -229,9 +232,7 @@ function ConfigurationTab() {
 								<KeyIcon className="size-5 text-muted-foreground" />
 							</div>
 							<div>
-								<CardTitle className="font-semibold">
-									{apiKeyTitle}
-								</CardTitle>
+								<CardTitle className="font-semibold">{apiKeyTitle}</CardTitle>
 								<CardDescription>
 									{apiKey.is_active
 										? "Active and ready to use"
@@ -310,8 +311,8 @@ function ConfigurationTab() {
 							</div>
 							{revealedKey ? (
 								<p className="text-xs text-muted-foreground">
-									Copy this key now. For security it won&apos;t be shown in
-									full again once you leave this page.
+									Copy this key now. For security it won&apos;t be shown in full
+									again once you leave this page.
 								</p>
 							) : (
 								<p className="text-xs text-muted-foreground">

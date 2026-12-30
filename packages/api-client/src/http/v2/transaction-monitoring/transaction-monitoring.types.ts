@@ -324,6 +324,18 @@ export interface TmScoreResult {
 	billing?: TmScoreCharge;
 }
 
+/** One transaction's score, with the cases it is on and the reports about it. */
+export interface TmScoreDetail extends TmScoreResult {
+	cases?: Pick<TmCase, "case_id" | "title" | "status">[];
+	reports?: Pick<TmReport, "report_id" | "type" | "status">[];
+}
+
+/** A new score. A dry run is not stored, so it has no transaction id. */
+export type TmScoreResponse = Omit<TmScoreResult, "transaction_id"> & {
+	transaction_id: string | null;
+	dry_run?: boolean;
+};
+
 /** What paid for one scored transaction: the plan's allowance, the wallet, or nothing. */
 export interface TmScoreCharge {
 	source: "plan" | "wallet" | "none";
@@ -350,6 +362,8 @@ export interface TmCurrentPlan {
 	name: string;
 	monthly_allowance: number | null;
 	used: number;
+	/** The count restarts every 30 days while the plan runs. */
+	usage_resets_at: string;
 	remaining: number | null;
 	over_allowance: number;
 	overage_price: string;
@@ -357,6 +371,75 @@ export interface TmCurrentPlan {
 	currency: string;
 	period_start: string;
 	period_end: string;
+	/** Agreed with VerifyAfrica staff: the client cannot replace it while it runs. */
+	assigned_by_staff: boolean;
+}
+
+/** A tenant's assigned plan as staff see it, current or ended. */
+export interface TmAdminSubscription {
+	plan_id: string;
+	name: string;
+	monthly_allowance: number | null;
+	used: number;
+	usage_resets_at: string;
+	overage_price: string;
+	/** The fee for each month. */
+	price_paid: string;
+	currency: string;
+	period_start: string;
+	period_end: string;
+	is_current: boolean;
+	assigned_by_staff: boolean;
+}
+
+/** One change to a tenant's plan, with its terms and usage at that moment. */
+export interface TmPlanHistoryEntry {
+	id: string;
+	event: string;
+	label: string;
+	plan_name: string;
+	monthly_allowance: number | null;
+	overage_price: string;
+	monthly_price: string;
+	currency: string;
+	used: number;
+	period_start: string;
+	period_end: string;
+	/** Email of who did it; empty when it was automatic. */
+	by: string;
+	created_at: string;
+}
+
+export interface TmPlanHistoryQuery {
+	page?: number;
+	per_page?: number;
+	/** By date. Left out: newest first. */
+	order?: "asc" | "desc";
+}
+
+/** One page of a tenant's plan changes. */
+export interface TmPlanHistoryData {
+	count: number;
+	page: number;
+	per_page: number;
+	total_pages: number;
+	history: TmPlanHistoryEntry[];
+}
+
+export interface TmAdminSubscriptionData {
+	subscription: TmAdminSubscription | null;
+	plans: TmPlan[];
+	/** Per-score price without a plan; null means scoring stops when the plan ends. */
+	fallback_price: { amount: string; currency: string; source: string } | null;
+}
+
+export interface TmAssignPlanPayload {
+	plan_id: string;
+	period_end: string;
+	price_paid?: string;
+	/** Terms for this client only. Left out: the plan's own. */
+	monthly_allowance?: number;
+	overage_price?: string;
 }
 
 export interface TmBillingSummary {
@@ -441,6 +524,17 @@ export interface TmCase {
 	upstream_sync?: TmUpstreamSync;
 }
 
+/** A transaction linked to a case, with what it scored and why. */
+export interface TmCaseTransaction extends TmScoreResult {
+	amount: number | null;
+	currency: string | null;
+	customer_ref: string | null;
+}
+
+export interface TmCaseDetail extends TmCase {
+	transactions: TmCaseTransaction[];
+}
+
 export interface TmCaseListData {
 	count: number;
 	page: number;
@@ -454,6 +548,9 @@ export interface TmCaseListQuery {
 	per_page?: number;
 	status?: TmCaseStatus;
 	priority?: TmCasePriority;
+	assignee?: string;
+	/** Matches the title, suspect or assignee. */
+	q?: string;
 }
 
 export interface TmCreateCasePayload {
@@ -488,8 +585,15 @@ export interface TmReport {
 	case_id: string | null;
 	transaction_id: string | null;
 	narrative: string | null;
-	goaml: Record<string, unknown>;
-	/** Statuses the backend will accept next (e.g. draft → ready → filed). */
+	prepared_by?: string | null;
+	goaml: {
+		predicate_offence?: string | null;
+		str_category?: string | null;
+		indicators?: string[];
+	};
+	/** False when the draft never reached Autogon; the next update sends it again. */
+	sent_to_autogon?: boolean;
+	/** Statuses that can be set here. Filed is never one: it comes from Autogon. */
 	allowed_next_statuses?: TmReportStatus[];
 	created_at: string;
 	updated_at?: string;
@@ -497,9 +601,86 @@ export interface TmReport {
 	upstream_sync?: TmUpstreamSync;
 }
 
+export interface TmReportListQuery {
+	case_id?: string;
+	status?: TmReportStatus;
+	type?: TmReportType;
+	page?: number;
+	per_page?: number;
+}
+
+export interface TmReportListData {
+	count: number;
+	page: number;
+	per_page: number;
+	total_pages: number;
+	reports: TmReport[];
+}
+
+export interface TmGoamlOption {
+	code: string;
+	label: string;
+}
+
+/** A single report, read live from Autogon. The extras are null when it could not be asked. */
+export interface TmReportDetail extends TmReport {
+	nfiu_check: { ok: boolean; blocking: string[]; warnings: string[] } | null;
+	goaml_options: {
+		predicate_offences: TmGoamlOption[];
+		str_categories: TmGoamlOption[];
+		indicators: TmGoamlOption[];
+	} | null;
+}
+
+export interface TmReportTransaction {
+	transaction_id: string;
+	date: string | null;
+	amount: number | null;
+	currency: string | null;
+	party: string | null;
+	party_name: string | null;
+	counterparty: string | null;
+	channel: string | null;
+	country: string | null;
+	score: number | null;
+	verdict: string | null;
+	reasons: string[];
+}
+
+/** Everything the printed copy of a report shows. */
+export interface TmReportDocument extends TmReport {
+	institution: {
+		name: string;
+		sector: string | null;
+		registration_number: string | null;
+	};
+	type_label: string;
+	offence: string | null;
+	category: string | null;
+	indicators: string[];
+	case: TmCase | null;
+	activity: {
+		from: string | null;
+		to: string | null;
+		transactions: number;
+		highest_score: number | null;
+		blocked: number;
+		under_review: number;
+		totals: { currency: string; amount: number; transactions: number }[];
+		channels: string[];
+		countries: string[];
+		reasons: { label: string; transactions: number }[];
+	};
+	transactions: TmReportTransaction[];
+	generated_at: string;
+}
+
 export interface TmUpdateReportPayload {
 	status?: TmReportStatus;
 	narrative?: string;
+	predicate_offence?: string;
+	str_category?: string;
+	indicators?: string[];
 }
 
 export interface TmCreateReportPayload {

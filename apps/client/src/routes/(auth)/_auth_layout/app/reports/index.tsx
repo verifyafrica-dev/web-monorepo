@@ -1,14 +1,18 @@
 import { ArrowsClockwiseIcon, EyeIcon, StackIcon } from "@phosphor-icons/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useCallback, useMemo, useState } from "react";
-
-import { useTenantV2DetailQuery } from "#/api/http/v2/tenants/tenants.hooks";
-import { VERIFICATIONS_V2_QUERY_KEYS } from "#/api/http/v2/verifications/verifications.hooks";
 import { Button } from "@verifyafrica/ui/components/ui/button";
 import { Card, CardContent } from "@verifyafrica/ui/components/ui/card";
-import { Tabs, TabsList, TabsTrigger } from "@verifyafrica/ui/components/ui/tabs";
+import {
+	Tabs,
+	TabsList,
+	TabsTrigger,
+} from "@verifyafrica/ui/components/ui/tabs";
 import { cn } from "@verifyafrica/ui/lib/utils";
+import { useCallback, useMemo, useState } from "react";
+import { useTenantV2DetailQuery } from "#/api/http/v2/tenants/tenants.hooks";
+import { VERIFICATIONS_V2_QUERY_KEYS } from "#/api/http/v2/verifications/verifications.hooks";
+import { StickyTabsBar } from "#/components/sticky-tabs-bar";
 import { DashboardOnboarding } from "../-components/dashboard-onboarding";
 import { shouldShowDashboardOnboarding } from "../-data";
 import { useCurrentTenant } from "../team/-data";
@@ -24,7 +28,10 @@ export const Route = createFileRoute("/(auth)/_auth_layout/app/reports/")({
 	head: () => ({
 		meta: [
 			{ title: "Reports | VerifyAfrica" },
-			{ name: "description", content: "View verification reports and export compliance data." },
+			{
+				name: "description",
+				content: "View verification reports and export compliance data.",
+			},
 		],
 	}),
 	validateSearch: reportsSearchSchema,
@@ -101,9 +108,8 @@ function ReportsPage() {
 			}
 
 			await queryClient.invalidateQueries({
-				queryKey: VERIFICATIONS_V2_QUERY_KEYS.tenantMixedVerifications(
-					tenantId,
-				),
+				queryKey:
+					VERIFICATIONS_V2_QUERY_KEYS.tenantMixedVerifications(tenantId),
 			});
 			await queryClient.invalidateQueries({
 				queryKey: VERIFICATIONS_V2_QUERY_KEYS.tenantBatches(tenantId),
@@ -155,16 +161,21 @@ function ReportsPage() {
 							})
 						}
 					>
-						<TabsList className="mb-6 w-full justify-start">
-							<TabsTrigger value="individual">
-								<EyeIcon />
-								Individual Verifications
-							</TabsTrigger>
-							<TabsTrigger value="batch">
-								<StackIcon />
-								Custom Verifications
-							</TabsTrigger>
-						</TabsList>
+						<StickyTabsBar
+							activeTab={activeTab}
+							className="-mx-(--card-spacing) mb-4 bg-card px-(--card-spacing)"
+						>
+							<TabsList className="w-max min-w-full justify-start">
+								<TabsTrigger value="individual">
+									<EyeIcon />
+									Individual Verifications
+								</TabsTrigger>
+								<TabsTrigger value="batch">
+									<StackIcon />
+									Custom Verifications
+								</TabsTrigger>
+							</TabsList>
+						</StickyTabsBar>
 
 						{tabContent}
 					</Tabs>

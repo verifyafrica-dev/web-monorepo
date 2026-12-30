@@ -8,13 +8,19 @@ import {
 	ShieldCheckIcon,
 	UsersIcon,
 } from "@phosphor-icons/react";
+import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import type { V2AxiosError } from "@verifyafrica/api-client/http/shared";
+import {
+	Tabs,
+	TabsContent,
+	TabsList,
+	TabsTrigger,
+} from "@verifyafrica/ui/components/ui/tabs";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
-import type { V2AxiosError } from "@verifyafrica/api-client/http/shared";
 import { useTenantBillingInformationV2Query } from "#/api/http/v2/billing/billing.hooks";
-import { useQueryClient } from "@tanstack/react-query";
 import {
 	useSupportedCountriesV2Query,
 	useTenantUsersV2Query,
@@ -23,19 +29,7 @@ import {
 	useUpdateTenantV2Mutation,
 } from "#/api/http/v2/tenants/tenants.hooks";
 import { useWalletBalanceV2Query } from "#/api/http/v2/wallet/wallet.hooks";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@verifyafrica/ui/components/ui/tabs";
-import {
-	COMPLIANCE_SUB_TABS,
-	COMPLIANCE_SUB_TAB_VALUES,
-	TENANT_DETAIL_TABS,
-	TENANT_DETAIL_TAB_VALUES,
-	type ComplianceSubTab,
-	type TenantDetailTab,
-} from "./-constants";
-import {
-	normalizeEnabledCountryCodes,
-	sanitizeEnabledCountryCodes,
-} from "./-data";
+import { StickyTabsBar } from "#/components/sticky-tabs-bar";
 import { ActivityLogsTab } from "./-components/activity-logs-tab";
 import { AddCreditsDialog } from "./-components/add-credits-dialog";
 import { AdvancedTab } from "./-components/advanced-tab";
@@ -50,6 +44,18 @@ import { TenantDetailHeader } from "./-components/tenant-detail-header";
 import { TransactionsTab } from "./-components/transactions-tab";
 import { UsersTab } from "./-components/users-tab";
 import { VerificationConfigsTab } from "./-components/verification-configs-tab";
+import {
+	COMPLIANCE_SUB_TAB_VALUES,
+	COMPLIANCE_SUB_TABS,
+	type ComplianceSubTab,
+	TENANT_DETAIL_TAB_VALUES,
+	TENANT_DETAIL_TABS,
+	type TenantDetailTab,
+} from "./-constants";
+import {
+	normalizeEnabledCountryCodes,
+	sanitizeEnabledCountryCodes,
+} from "./-data";
 
 const tenantDetailSearchSchema = z.object({
 	tab: z.enum(TENANT_DETAIL_TAB_VALUES).catch(TENANT_DETAIL_TABS.OVERVIEW),
@@ -62,7 +68,11 @@ export const Route = createFileRoute(
 	head: () => ({
 		meta: [
 			{ title: "Tenant Details | VerifyAfrica" },
-			{ name: "description", content: "View and manage details, activity, and settings for a specific tenant." },
+			{
+				name: "description",
+				content:
+					"View and manage details, activity, and settings for a specific tenant.",
+			},
 		],
 	}),
 	validateSearch: tenantDetailSearchSchema,
@@ -124,7 +134,8 @@ function TenantDetailPage() {
 		per_page: 1,
 	});
 	const countriesQuery = useSupportedCountriesV2Query();
-	const verificationConfigsQuery = useTenantVerificationConfigsV2Query(tenantId);
+	const verificationConfigsQuery =
+		useTenantVerificationConfigsV2Query(tenantId);
 	const updateTenantMutation = useUpdateTenantV2Mutation(tenantId);
 
 	const tenant = tenantQuery.data;
@@ -236,10 +247,8 @@ function TenantDetailPage() {
 			/>
 
 			<Tabs value={tab} onValueChange={handleTabChange} className="min-w-0">
-				<div className="w-full min-w-0 overflow-x-auto no-scrollbar">
-					<TabsList
-						className="inline-flex h-auto w-max min-w-full justify-start gap-2"
-					>
+				<StickyTabsBar activeTab={tab} title={tenant?.name ?? ""}>
+					<TabsList className="inline-flex h-auto w-max min-w-full justify-start gap-2">
 						{TAB_ITEMS.map(({ value, label, icon: Icon }) => (
 							<TabsTrigger
 								key={value}
@@ -251,7 +260,7 @@ function TenantDetailPage() {
 							</TabsTrigger>
 						))}
 					</TabsList>
-				</div>
+				</StickyTabsBar>
 
 				<TabsContent value={TENANT_DETAIL_TABS.OVERVIEW}>
 					<OverviewTab

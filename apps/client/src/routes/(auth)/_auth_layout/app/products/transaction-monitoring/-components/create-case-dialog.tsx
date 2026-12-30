@@ -37,6 +37,8 @@ import {
 	MAX_CASE_TITLE_LENGTH,
 	titleCase,
 } from "../-data";
+import { AssigneeSelect } from "./assignee-select";
+import { TransactionIdsInput } from "./transaction-ids-input";
 
 const NO_MONITOR = "none";
 
@@ -106,7 +108,7 @@ export function CreateCaseDialog({
 
 	return (
 		<Dialog open={open} onOpenChange={handleOpenChange}>
-			<DialogContent className="max-w-xl">
+			<DialogContent className="sm:max-w-xl">
 				<DialogHeader>
 					<DialogTitle>New case</DialogTitle>
 					<DialogDescription>
@@ -210,18 +212,21 @@ export function CreateCaseDialog({
 						</div>
 					</div>
 
+					<TransactionIdsInput
+						ids={form.transactionIds}
+						input={form.transactionInput}
+						onIdsChange={(ids) => update("transactionIds", ids)}
+						onInputChange={(input) => update("transactionInput", input)}
+					/>
+
 					<div className="flex flex-col gap-2">
-						<Label htmlFor="tm-case-assignee">Assignee email (optional)</Label>
-						<Input
+						<Label htmlFor="tm-case-assignee">Assignee (optional)</Label>
+						<AssigneeSelect
 							id="tm-case-assignee"
-							type="email"
+							tenantId={tenantId}
 							value={form.assignee}
-							aria-invalid={Boolean(errors.assignee)}
-							onChange={(event) => update("assignee", event.target.value)}
+							onChange={(email) => update("assignee", email)}
 						/>
-						{errors.assignee && (
-							<p className="text-xs text-destructive">{errors.assignee}</p>
-						)}
 					</div>
 
 					<div className="flex flex-col gap-2">

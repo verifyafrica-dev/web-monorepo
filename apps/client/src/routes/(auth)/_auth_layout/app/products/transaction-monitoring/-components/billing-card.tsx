@@ -15,6 +15,7 @@ import {
 	AlertDialogHeader,
 	AlertDialogTitle,
 } from "@verifyafrica/ui/components/ui/alert-dialog";
+import { Badge } from "@verifyafrica/ui/components/ui/badge";
 import { Button } from "@verifyafrica/ui/components/ui/button";
 import {
 	Card,
@@ -25,7 +26,8 @@ import {
 } from "@verifyafrica/ui/components/ui/card";
 import { Progress } from "@verifyafrica/ui/components/ui/progress";
 import { Skeleton } from "@verifyafrica/ui/components/ui/skeleton";
-import { useState } from "react";
+import { cn } from "@verifyafrica/ui/lib/utils";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
 	useChooseTmPlanV2Mutation,
@@ -92,12 +94,21 @@ function BillingBody({
 	tenantId: string;
 }) {
 	const plan = billing.plan;
+	const cardRef = useRef<HTMLDivElement>(null);
+
+	// Plan emails link to #billing, which only exists once this card has loaded.
+	useEffect(() => {
+		if (window.location.hash === "#billing") {
+			cardRef.current?.scrollIntoView({ block: "start" });
+		}
+	}, []);
+
 	const perScore = billing.price
 		? formatAmount(billing.price.amount, billing.price.currency)
 		: null;
 
 	return (
-		<Card>
+		<Card ref={cardRef} id="billing" className="scroll-mt-20">
 			<CardHeader>
 				<CardTitle>Billing</CardTitle>
 				<CardDescription>
@@ -138,22 +149,36 @@ function BillingBody({
 					<PlanUsage plan={plan} />
 				) : (
 					<p className="text-sm text-muted-foreground">
-						You are not on a plan, so each scored transaction is charged to your
-						wallet
-						{perScore ? ` at ${perScore}` : ""}. Choose a plan below to include
-						a monthly number of scores.
+						{perScore
+							? `You are not on a plan, so each scored transaction is charged to your wallet at ${perScore}. Choose a plan below to include a monthly number of scores.`
+							: "You are not on a plan, and no price per score is set up, so transactions cannot be scored. Choose a plan below or contact us."}
 					</p>
 				)}
 
-				{billing.billing_enabled && billing.plans.length > 0 && (
-					<ChoosePlan
-						tenantId={tenantId}
-						plans={billing.plans}
-						current={plan}
-						walletBalance={billing.wallet_balance}
-						walletCurrency={billing.wallet_currency}
-					/>
+				{plan?.assigned_by_staff && (
+					<p className="rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">
+						VerifyAfrica set up this plan for you.{" "}
+						<a
+							href={CONTACT_SALES_HREF}
+							className="underline underline-offset-2"
+						>
+							Contact us
+						</a>{" "}
+						to change it.
+					</p>
 				)}
+
+				{billing.billing_enabled &&
+					!plan?.assigned_by_staff &&
+					billing.plans.length > 0 && (
+						<ChoosePlan
+							tenantId={tenantId}
+							plans={billing.plans}
+							current={plan}
+							walletBalance={billing.wallet_balance}
+							walletCurrency={billing.wallet_currency}
+						/>
+					)}
 
 				<p className="text-sm text-muted-foreground">
 					Top up your wallet on the{" "}
@@ -178,6 +203,8 @@ function PlanUsage({ plan }: { plan: TmCurrentPlan }) {
 						: `${formatCount(plan.remaining ?? 0)} of ${formatCount(allowance)} scores left this month`}
 				</span>
 				<span className="text-xs text-muted-foreground">
+					{plan.usage_resets_at < plan.period_end &&
+						`Count restarts ${formatDate(plan.usage_resets_at)}. `}
 					Plan ends {formatDate(plan.period_end)}
 				</span>
 			</div>
@@ -217,6 +244,8 @@ function ChoosePlan({
 	walletCurrency: string | null;
 }) {
 	const [selected, setSelected] = useState<TmPlan | null>(null);
+	// Separate from `selected`, so the dialog keeps its text while it closes.
+	const [confirming, setConfirming] = useState(false);
 	const chooseMutation = useChooseTmPlanV2Mutation(tenantId);
 
 	function confirmChoice() {
@@ -225,11 +254,11 @@ function ChoosePlan({
 		chooseMutation.mutate(chosen.plan_id, {
 			onSuccess: () => {
 				toast.success(`You are now on the ${chosen.name} plan`);
-				setSelected(null);
+				setConfirming(false);
 			},
 			onError: (error) => {
 				toast.error(getV2ErrorMessage(error, "Could not start this plan."));
-				setSelected(null);
+				setConfirming(false);
 			},
 		});
 	}
@@ -239,6 +268,8 @@ function ChoosePlan({
 			<div className="flex flex-col gap-1">
 				<h3 className="text-sm font-semibold">Plans</h3>
 				<p className="text-sm text-muted-foreground">
+					{current &&
+						`You can renew your ${current.name} plan now, or switch to another once it ends on ${formatDate(current.period_end)}. `}
 					The monthly fee is taken from your wallet (
 					{formatAmount(walletBalance, walletCurrency)} available) and covers 30
 					days.
@@ -250,9 +281,16 @@ function ChoosePlan({
 					return (
 						<li
 							key={plan.plan_id}
-							className="flex flex-col gap-2 rounded-lg border p-3"
+							aria-current={isCurrent ? "true" : undefined}
+							className={cn(
+								"flex flex-col gap-2 rounded-lg border p-3",
+								isCurrent && "border-secondary bg-secondary/5",
+							)}
 						>
-							<span className="text-sm font-medium">{plan.name}</span>
+							<div className="flex min-h-5 items-center justify-between gap-2">
+								<span className="text-sm font-medium">{plan.name}</span>
+								{isCurrent && <Badge variant="secondary">Current plan</Badge>}
+							</div>
 							{plan.is_self_serve ? (
 								<span className="text-xl font-semibold tabular-nums">
 									{formatAmount(plan.monthly_price, plan.currency)}
@@ -273,13 +311,22 @@ function ChoosePlan({
 							{plan.is_self_serve ? (
 								<Button
 									size="sm"
-									variant={isCurrent ? "outline" : "default"}
-									onClick={() => setSelected(plan)}
+									className="mt-auto"
+									variant={isCurrent || !current ? "default" : "outline"}
+									disabled={!!current && !isCurrent}
+									onClick={() => {
+										setSelected(plan);
+										setConfirming(true);
+									}}
 								>
-									{isCurrent ? "Renew" : "Choose plan"}
+									{isCurrent
+										? "Renew plan"
+										: current
+											? "Switch plan"
+											: "Choose plan"}
 								</Button>
 							) : (
-								<Button size="sm" variant="outline" asChild>
+								<Button size="sm" variant="outline" className="mt-auto" asChild>
 									<a href={CONTACT_SALES_HREF}>Contact sales</a>
 								</Button>
 							)}
@@ -289,22 +336,21 @@ function ChoosePlan({
 			</ul>
 
 			<AlertDialog
-				open={selected !== null}
+				open={confirming}
 				onOpenChange={(open) => {
-					if (!open && !chooseMutation.isPending) setSelected(null);
+					if (!open && !chooseMutation.isPending) setConfirming(false);
 				}}
 			>
 				<AlertDialogContent>
 					<AlertDialogHeader>
 						<AlertDialogTitle>
-							{current?.plan_id === selected?.plan_id ? "Renew" : "Start"} the{" "}
-							{selected?.name} plan?
+							{current ? "Renew" : "Start"} the {selected?.name} plan?
 						</AlertDialogTitle>
 						<AlertDialogDescription>
 							{selected
 								? `${formatAmount(selected.monthly_price, selected.currency)} will be taken from your wallet and covers 30 days from today. ${
 										current
-											? "This replaces your current plan straight away, with no refund for unused time, and your monthly count starts again."
+											? "Your plan restarts straight away, with no refund for unused time, and your monthly count starts again."
 											: ""
 									}`
 								: null}

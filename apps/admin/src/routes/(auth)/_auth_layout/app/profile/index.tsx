@@ -1,9 +1,5 @@
 import { InfoIcon, ShieldCheckIcon, UserIcon } from "@phosphor-icons/react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect } from "react";
-import { z } from "zod";
-import { useMeV2Query } from "#/api/http/v2/users/users.hooks";
-import { useApiModeStore } from "#/stores/api-mode-store";
 import { Alert, AlertDescription } from "@verifyafrica/ui/components/ui/alert";
 import {
 	Card,
@@ -13,7 +9,17 @@ import {
 	CardTitle,
 } from "@verifyafrica/ui/components/ui/card";
 import { Skeleton } from "@verifyafrica/ui/components/ui/skeleton";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@verifyafrica/ui/components/ui/tabs";
+import {
+	Tabs,
+	TabsContent,
+	TabsList,
+	TabsTrigger,
+} from "@verifyafrica/ui/components/ui/tabs";
+import { useEffect } from "react";
+import { z } from "zod";
+import { useMeV2Query } from "#/api/http/v2/users/users.hooks";
+import { StickyTabsBar } from "#/components/sticky-tabs-bar";
+import { useApiModeStore } from "#/stores/api-mode-store";
 import { ChangePasswordWithOtpTab } from "./-components/change-password-with-otp-tab";
 import { UpdateProfileTab } from "./-components/update-profile-tab";
 
@@ -25,7 +31,11 @@ export const Route = createFileRoute("/(auth)/_auth_layout/app/profile/")({
 	head: () => ({
 		meta: [
 			{ title: "Profile | VerifyAfrica" },
-			{ name: "description", content: "Manage your admin profile details and account security settings." },
+			{
+				name: "description",
+				content:
+					"Manage your admin profile details and account security settings.",
+			},
 		],
 	}),
 	validateSearch: profileSearchSchema,
@@ -63,8 +73,13 @@ function ProfilePage() {
 		);
 	}
 
+	const displayName =
+		[user?.first_name, user?.last_name].filter(Boolean).join(" ").trim() ||
+		user?.email ||
+		"";
+
 	return (
-		<Card className="mx-auto w-full max-w-3xl">
+		<Card className="mx-auto w-full max-w-3xl overflow-clip">
 			<CardHeader>
 				<CardTitle className="text-xl font-semibold">
 					Profile Settings
@@ -99,16 +114,22 @@ function ProfilePage() {
 						}}
 						className="flex w-full flex-col gap-6"
 					>
-						<TabsList>
-							<TabsTrigger value="profile">
-								<UserIcon />
-								Profile
-							</TabsTrigger>
-							<TabsTrigger value="password">
-								<ShieldCheckIcon />
-								Change Password
-							</TabsTrigger>
-						</TabsList>
+						<StickyTabsBar
+							activeTab={activeTab}
+							title={displayName}
+							className="-mx-(--card-spacing) bg-card px-(--card-spacing)"
+						>
+							<TabsList>
+								<TabsTrigger value="profile">
+									<UserIcon />
+									Profile
+								</TabsTrigger>
+								<TabsTrigger value="password">
+									<ShieldCheckIcon />
+									Change Password
+								</TabsTrigger>
+							</TabsList>
+						</StickyTabsBar>
 
 						<TabsContent value="profile">
 							<UpdateProfileTab
@@ -140,10 +161,7 @@ function ProfilePageSkeleton() {
 			</div>
 			<div className="grid gap-4 sm:grid-cols-2">
 				{["first", "last", "email", "phone"].map((field) => (
-					<div
-						key={field}
-						className="flex flex-col gap-1.5"
-					>
+					<div key={field} className="flex flex-col gap-1.5">
 						<Skeleton className="h-4 w-24" />
 						<Skeleton className="h-10 w-full" />
 					</div>

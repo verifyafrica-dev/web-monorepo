@@ -5,7 +5,7 @@ import {
 	clampPage,
 	EMPTY_CASE_FORM,
 	formatReportAction,
-	isValidAssignee,
+	getCaseFlow,
 	mergeTmSearchParams,
 	resolveIndustryOptions,
 	TM_INDUSTRY_OPTIONS,
@@ -51,6 +51,9 @@ describe("buildCreateCasePayload", () => {
 				amount: "900000.50",
 				assignee: "analyst@example.com",
 				summary: "Several rapid transfers",
+				transactionIds: ["tx-1", "tx-2"],
+				// Pasted but not added: a repeat and a new one.
+				transactionInput: " tx-2,\ntx-3 ",
 			}),
 		).toEqual({
 			title: "Mule ring",
@@ -60,6 +63,7 @@ describe("buildCreateCasePayload", () => {
 			amount_at_risk: 900000.5,
 			assignee: "analyst@example.com",
 			summary: "Several rapid transfers",
+			transaction_ids: ["tx-1", "tx-2", "tx-3"],
 		});
 	});
 });
@@ -82,12 +86,6 @@ describe("CaseFormSchema", () => {
 			CaseFormSchema.safeParse({ ...base, assignee: "not-an-email" }).success,
 		).toBe(false);
 		expect(CaseFormSchema.safeParse(base).success).toBe(true);
-	});
-
-	it("validates assignee emails", () => {
-		expect(isValidAssignee("")).toBe(true);
-		expect(isValidAssignee("a@b.co")).toBe(true);
-		expect(isValidAssignee("nope")).toBe(false);
 	});
 });
 
@@ -120,9 +118,50 @@ describe("clampPage", () => {
 });
 
 describe("formatReportAction", () => {
-	it("labels the draft → ready → filed transitions for the case UI", () => {
+	it("labels moving a report between draft and ready", () => {
 		expect(formatReportAction("ready")).toBe("Mark ready");
-		expect(formatReportAction("filed")).toBe("Mark filed");
 		expect(formatReportAction("draft")).toBe("Move to Draft");
+	});
+});
+
+describe("getCaseFlow", () => {
+	const targets = (flow: ReturnType<typeof getCaseFlow>) =>
+		flow.actions.map((action) => action.to);
+
+	it("only offers moves the backend allows", () => {
+		const flow = getCaseFlow(
+			{ status: "open", allowed_next_statuses: ["investigating"] },
+			false,
+		);
+		expect(targets(flow)).toEqual(["investigating"]);
+	});
+
+	it("offers to finish only once a report is filed", () => {
+		const item = {
+			status: "escalated" as const,
+			allowed_next_statuses: [
+				"closed" as const,
+				"investigating" as const,
+				"sar_filed" as const,
+			],
+		};
+		expect(targets(getCaseFlow(item, false))).toEqual([
+			"investigating",
+			"closed",
+		]);
+		expect(targets(getCaseFlow(item, true))).toEqual([
+			"sar_filed",
+			"investigating",
+			"closed",
+		]);
+	});
+
+	it("shows how a finished case ended", () => {
+		const flow = getCaseFlow(
+			{ status: "sar_filed", allowed_next_statuses: [] },
+			true,
+		);
+		expect(flow.steps[flow.current]).toBe("SAR filed");
+		expect(flow.actions).toEqual([]);
 	});
 });

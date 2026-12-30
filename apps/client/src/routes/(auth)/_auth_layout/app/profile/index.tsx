@@ -10,14 +10,7 @@ import {
 } from "@phosphor-icons/react";
 import { useForm } from "@tanstack/react-form";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
-import { toast } from "sonner";
 import type { V2AxiosError } from "@verifyafrica/api-client/http/shared";
-import {
-	useMeV2Query,
-	useUpdateMeV2Mutation,
-	useUserV2ChangePasswordMutation,
-} from "#/api/http/v2/users/users.hooks";
 import {
 	UserChangePasswordFormSchema,
 	type UserChangePasswordFormValues,
@@ -26,7 +19,11 @@ import {
 	type UserSession,
 } from "@verifyafrica/api-client/http/v2/users/users.types";
 import { Alert, AlertDescription } from "@verifyafrica/ui/components/ui/alert";
-import { Avatar, AvatarFallback, AvatarImage } from "@verifyafrica/ui/components/ui/avatar";
+import {
+	Avatar,
+	AvatarFallback,
+	AvatarImage,
+} from "@verifyafrica/ui/components/ui/avatar";
 import { Button } from "@verifyafrica/ui/components/ui/button";
 import {
 	Card,
@@ -35,17 +32,30 @@ import {
 	CardHeader,
 	CardTitle,
 } from "@verifyafrica/ui/components/ui/card";
-import { Input } from "@verifyafrica/ui/components/ui/input";
-import { Skeleton } from "@verifyafrica/ui/components/ui/skeleton";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@verifyafrica/ui/components/ui/tabs";
-import { PhoneInput } from "@verifyafrica/ui/components/ui-extended/phone-input";
-import { cn } from "@verifyafrica/ui/lib/utils";
 import {
 	Field,
 	FieldError,
 	FieldGroup,
 	FieldLabel,
 } from "@verifyafrica/ui/components/ui/field";
+import { Input } from "@verifyafrica/ui/components/ui/input";
+import { Skeleton } from "@verifyafrica/ui/components/ui/skeleton";
+import {
+	Tabs,
+	TabsContent,
+	TabsList,
+	TabsTrigger,
+} from "@verifyafrica/ui/components/ui/tabs";
+import { PhoneInput } from "@verifyafrica/ui/components/ui-extended/phone-input";
+import { cn } from "@verifyafrica/ui/lib/utils";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
+import {
+	useMeV2Query,
+	useUpdateMeV2Mutation,
+	useUserV2ChangePasswordMutation,
+} from "#/api/http/v2/users/users.hooks";
+import { StickyTabsBar } from "#/components/sticky-tabs-bar";
 import { useApiModeStore } from "#/stores/api-mode-store";
 import {
 	getProfileInitials,
@@ -54,18 +64,19 @@ import {
 	profileSearchSchema,
 } from "./-data";
 
-export const Route = createFileRoute("/(auth)/_auth_layout/app/profile/")(
-	{
+export const Route = createFileRoute("/(auth)/_auth_layout/app/profile/")({
 	head: () => ({
 		meta: [
 			{ title: "Profile | VerifyAfrica" },
-			{ name: "description", content: "Manage your profile information, security, and preferences." },
+			{
+				name: "description",
+				content: "Manage your profile information, security, and preferences.",
+			},
 		],
 	}),
-		validateSearch: profileSearchSchema,
-		component: ProfilePage,
-	},
-);
+	validateSearch: profileSearchSchema,
+	component: ProfilePage,
+});
 
 function ProfilePage() {
 	const navigate = useNavigate({ from: Route.fullPath });
@@ -103,8 +114,13 @@ function ProfilePage() {
 		);
 	}
 
+	const displayName =
+		[user?.first_name, user?.last_name].filter(Boolean).join(" ").trim() ||
+		user?.email ||
+		"";
+
 	return (
-		<Card className="mx-auto w-full max-w-3xl">
+		<Card className="mx-auto w-full max-w-3xl overflow-clip">
 			<CardHeader>
 				<CardTitle className="text-xl font-semibold">
 					Profile Settings
@@ -133,18 +149,24 @@ function ProfilePage() {
 						onValueChange={handleTabChange}
 						className="flex w-full flex-col gap-6"
 					>
-						<TabsList>
-							<TabsTrigger value="profile">
-								<UserIcon />
-								Update Profile
-							</TabsTrigger>
-							{passwordChangeAllowed ? (
-								<TabsTrigger value="password">
-									<ShieldCheckIcon />
-									Change Password
+						<StickyTabsBar
+							activeTab={activeTab}
+							title={displayName}
+							className="-mx-(--card-spacing) bg-card px-(--card-spacing)"
+						>
+							<TabsList>
+								<TabsTrigger value="profile">
+									<UserIcon />
+									Update Profile
 								</TabsTrigger>
-							) : null}
-						</TabsList>
+								{passwordChangeAllowed ? (
+									<TabsTrigger value="password">
+										<ShieldCheckIcon />
+										Change Password
+									</TabsTrigger>
+								) : null}
+							</TabsList>
+						</StickyTabsBar>
 
 						<TabsContent value="profile">
 							<UpdateProfileTab

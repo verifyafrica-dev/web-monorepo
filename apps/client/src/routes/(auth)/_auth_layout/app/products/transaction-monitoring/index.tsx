@@ -1,6 +1,7 @@
 import {
 	ArrowLeftIcon,
 	ChartBarIcon,
+	FileTextIcon,
 	FlaskIcon,
 	FolderOpenIcon,
 	InfoIcon,
@@ -8,7 +9,6 @@ import {
 	SquaresFourIcon,
 } from "@phosphor-icons/react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-
 import { Button } from "@verifyafrica/ui/components/ui/button";
 import {
 	Tabs,
@@ -16,6 +16,7 @@ import {
 	TabsList,
 	TabsTrigger,
 } from "@verifyafrica/ui/components/ui/tabs";
+import { StickyTabsBar } from "#/components/sticky-tabs-bar";
 import { useCurrentTenant } from "../../team/-data";
 import { getProduct } from "../-data";
 import {
@@ -26,6 +27,7 @@ import { CasesTab } from "./-components/cases-tab";
 import { MonitorsTab } from "./-components/monitors-tab";
 import { OverviewTab } from "./-components/overview-tab";
 import { PlaygroundTab } from "./-components/playground-tab";
+import { ReportsTab } from "./-components/reports-tab";
 import { ScoresTab } from "./-components/scores-tab";
 import { TemplatesTab } from "./-components/templates-tab";
 import {
@@ -66,6 +68,14 @@ function TransactionMonitoringPage() {
 		});
 	}
 
+	const linkProps = {
+		linkedId: search.id,
+		// Kept in the address, so going back returns to the item it was opened from.
+		onOpen: (id: string) =>
+			void navigate({ search: { tab: activeTab, id }, resetScroll: false }),
+		onClose: () => goToTab(activeTab),
+	};
+
 	if (!product) return null;
 
 	return (
@@ -94,36 +104,44 @@ function TransactionMonitoringPage() {
 				</p>
 			) : (
 				<Tabs
+					// Starts afresh for each organization, so nothing open or typed carries over.
+					key={tenantId}
 					value={activeTab}
 					onValueChange={(value) => goToTab(value as TmTab)}
 					className="flex w-full flex-col gap-6"
 				>
-					<TabsList className="h-auto flex-wrap justify-start">
-						<TabsTrigger value="overview">
-							<InfoIcon />
-							Overview
-						</TabsTrigger>
-						<TabsTrigger value="templates">
-							<SquaresFourIcon />
-							Templates
-						</TabsTrigger>
-						<TabsTrigger value="monitors">
-							<FolderOpenIcon />
-							My monitors
-						</TabsTrigger>
-						<TabsTrigger value="scores">
-							<ChartBarIcon />
-							Scores
-						</TabsTrigger>
-						<TabsTrigger value="cases">
-							<ListMagnifyingGlassIcon />
-							Cases
-						</TabsTrigger>
-						<TabsTrigger value="playground">
-							<FlaskIcon />
-							Test a score
-						</TabsTrigger>
-					</TabsList>
+					<StickyTabsBar activeTab={activeTab}>
+						<TabsList className="w-max justify-start">
+							<TabsTrigger value="overview">
+								<InfoIcon />
+								Overview
+							</TabsTrigger>
+							<TabsTrigger value="templates">
+								<SquaresFourIcon />
+								Templates
+							</TabsTrigger>
+							<TabsTrigger value="monitors">
+								<FolderOpenIcon />
+								My monitors
+							</TabsTrigger>
+							<TabsTrigger value="scores">
+								<ChartBarIcon />
+								Scores
+							</TabsTrigger>
+							<TabsTrigger value="cases">
+								<ListMagnifyingGlassIcon />
+								Cases
+							</TabsTrigger>
+							<TabsTrigger value="reports">
+								<FileTextIcon />
+								Reports
+							</TabsTrigger>
+							<TabsTrigger value="playground">
+								<FlaskIcon />
+								Test a score
+							</TabsTrigger>
+						</TabsList>
+					</StickyTabsBar>
 
 					<TabsContent value="overview">
 						<OverviewTab
@@ -144,10 +162,13 @@ function TransactionMonitoringPage() {
 						/>
 					</TabsContent>
 					<TabsContent value="scores">
-						<ScoresTab tenantId={tenantId} />
+						<ScoresTab {...linkProps} tenantId={tenantId} />
 					</TabsContent>
 					<TabsContent value="cases">
-						<CasesTab tenantId={tenantId} />
+						<CasesTab {...linkProps} tenantId={tenantId} />
+					</TabsContent>
+					<TabsContent value="reports">
+						<ReportsTab {...linkProps} tenantId={tenantId} />
 					</TabsContent>
 					<TabsContent value="playground">
 						<PlaygroundTab tenantId={tenantId} />

@@ -3,6 +3,7 @@ import {
 	TM_OUTCOMES,
 	TM_VERDICTS,
 	type TmOutcome,
+	type TmScoreDetail,
 	type TmScoreResult,
 	type TmVerdict,
 } from "@verifyafrica/api-client/http/v2/transaction-monitoring/transaction-monitoring.types";
@@ -10,19 +11,19 @@ import { Badge } from "@verifyafrica/ui/components/ui/badge";
 import { Button } from "@verifyafrica/ui/components/ui/button";
 import { Card, CardContent } from "@verifyafrica/ui/components/ui/card";
 import {
+	Dialog,
+	DialogContent,
+	DialogDescription,
+	DialogHeader,
+	DialogTitle,
+} from "@verifyafrica/ui/components/ui/dialog";
+import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
 } from "@verifyafrica/ui/components/ui/select";
-import {
-	Sheet,
-	SheetContent,
-	SheetDescription,
-	SheetHeader,
-	SheetTitle,
-} from "@verifyafrica/ui/components/ui/sheet";
 import { Skeleton } from "@verifyafrica/ui/components/ui/skeleton";
 import {
 	Table,
@@ -43,23 +44,36 @@ import {
 	useTmScoreV2Query,
 } from "#/api/http/v2/transaction-monitoring/transaction-monitoring.hooks";
 import {
+	CASE_STATUS_BADGE_CLASS,
 	clampPage,
+	formatCaseStatus,
 	formatDateTime,
+	REPORT_STATUS_BADGE_CLASS,
 	TM_PAGE_SIZE,
 	titleCase,
 	VERDICT_BADGE_CLASS,
 } from "../-data";
+import { ItemLink } from "./item-link";
 import { PaginationBar } from "./pagination-bar";
 
 const ALL = "all";
 
-export function ScoresTab({ tenantId }: { tenantId: string }) {
+export function ScoresTab({
+	tenantId,
+	linkedId,
+	onOpen,
+	onClose,
+}: {
+	tenantId: string;
+	/** The open transaction, from the page address. */
+	linkedId?: string;
+	onOpen: (transactionId: string) => void;
+	onClose: () => void;
+}) {
 	const [verdictFilter, setVerdictFilter] = useState<string>(ALL);
 	const [monitorFilter, setMonitorFilter] = useState<string>(ALL);
 	const [page, setPage] = useState(1);
-	const [selectedTransactionId, setSelectedTransactionId] = useState<
-		string | null
-	>(null);
+	const openTransactionId = linkedId ?? null;
 
 	const monitorsQuery = useTmMonitorsV2Query(tenantId);
 	const monitors = monitorsQuery.data?.monitors ?? [];
@@ -183,13 +197,11 @@ export function ScoresTab({ tenantId }: { tenantId: string }) {
 												key={score.score_id ?? score.transaction_id}
 												className="cursor-pointer"
 												tabIndex={0}
-												onClick={() =>
-													setSelectedTransactionId(score.transaction_id)
-												}
+												onClick={() => onOpen(score.transaction_id)}
 												onKeyDown={(event) => {
 													if (event.key === "Enter" || event.key === " ") {
 														event.preventDefault();
-														setSelectedTransactionId(score.transaction_id);
+														onOpen(score.transaction_id);
 													}
 												}}
 											>
@@ -234,23 +246,22 @@ export function ScoresTab({ tenantId }: { tenantId: string }) {
 				</CardContent>
 			</Card>
 
-			<ScoreDetailSheet
+			<ScoreDetailDialog
 				tenantId={tenantId}
-				transactionId={selectedTransactionId}
+				transactionId={openTransactionId}
 				// The list row is shown instantly while the detail request resolves.
 				initialScore={
-					scores.find(
-						(score) => score.transaction_id === selectedTransactionId,
-					) ?? null
+					scores.find((score) => score.transaction_id === openTransactionId) ??
+					null
 				}
 				monitorName={(monitorId) => monitorNames.get(monitorId) ?? "—"}
-				onClose={() => setSelectedTransactionId(null)}
+				onClose={onClose}
 			/>
 		</div>
 	);
 }
 
-function ScoreDetailSheet({
+function ScoreDetailDialog({
 	tenantId,
 	transactionId,
 	initialScore,
@@ -285,34 +296,34 @@ function ScoreDetailSheet({
 	}
 
 	return (
-		<Sheet
+		<Dialog
 			open={transactionId !== null}
 			onOpenChange={(open) => !open && onClose()}
 		>
-			<SheetContent className="w-full overflow-y-auto sm:max-w-lg">
-				<SheetHeader>
-					<SheetTitle>Score details</SheetTitle>
-					<SheetDescription className="font-mono break-all">
+			<DialogContent className="sm:max-w-3xl">
+				<DialogHeader>
+					<DialogTitle className="pr-10">Score details</DialogTitle>
+					<DialogDescription className="font-mono break-all">
 						{transactionId}
-					</SheetDescription>
-				</SheetHeader>
+					</DialogDescription>
+				</DialogHeader>
 
 				{!score ? (
 					detailQuery.isError ? (
-						<p className="px-4 text-sm text-destructive">
+						<p className="text-sm text-destructive">
 							{getV2ErrorMessage(
 								detailQuery.error,
 								"Unable to load this score.",
 							)}
 						</p>
 					) : (
-						<div className="space-y-3 px-4">
+						<div className="space-y-3">
 							<Skeleton className="h-10 rounded-lg" />
 							<Skeleton className="h-24 rounded-lg" />
 						</div>
 					)
 				) : (
-					<div className="flex flex-col gap-5 px-4 pb-6">
+					<div className="flex max-h-[70dvh] flex-col gap-5 overflow-y-auto px-0.5">
 						<div className="flex items-center justify-between gap-3">
 							<Badge
 								variant="outline"
@@ -334,6 +345,8 @@ function ScoreDetailSheet({
 								{monitorName(score.monitor_id)}
 							</span>
 						</p>
+
+						{detailQuery.data && <ScoreLinks score={detailQuery.data} />}
 
 						<dl className="grid grid-cols-3 gap-3 text-center">
 							{[
@@ -415,7 +428,56 @@ function ScoreDetailSheet({
 						</div>
 					</div>
 				)}
-			</SheetContent>
-		</Sheet>
+			</DialogContent>
+		</Dialog>
+	);
+}
+
+/** The cases this transaction is on, and the reports drafted about it. */
+function ScoreLinks({ score }: { score: TmScoreDetail }) {
+	const cases = score.cases ?? [];
+	const reports = score.reports ?? [];
+	return (
+		<dl className="flex flex-col gap-3 rounded-lg border bg-muted/30 p-3 text-sm">
+			<div className="flex flex-col gap-1">
+				<dt className="text-xs text-muted-foreground">
+					{cases.length > 1 ? "Cases" : "Case"}
+				</dt>
+				{cases.length === 0 && <dd>Not on a case</dd>}
+				{cases.map((item) => (
+					<dd key={item.case_id} className="flex flex-col items-start gap-1">
+						<ItemLink tab="cases" id={item.case_id}>
+							{item.title}
+						</ItemLink>
+						<Badge
+							variant="outline"
+							className={CASE_STATUS_BADGE_CLASS[item.status]}
+						>
+							{formatCaseStatus(item.status)}
+						</Badge>
+					</dd>
+				))}
+			</div>
+			{reports.length > 0 && (
+				<div className="flex flex-col gap-1">
+					<dt className="text-xs text-muted-foreground">
+						{reports.length > 1 ? "Reports" : "Report"}
+					</dt>
+					{reports.map((report) => (
+						<dd key={report.report_id} className="flex items-center gap-2">
+							<ItemLink tab="reports" id={report.report_id}>
+								{report.type} report
+							</ItemLink>
+							<Badge
+								variant="outline"
+								className={REPORT_STATUS_BADGE_CLASS[report.status]}
+							>
+								{titleCase(report.status)}
+							</Badge>
+						</dd>
+					))}
+				</div>
+			)}
+		</dl>
 	);
 }

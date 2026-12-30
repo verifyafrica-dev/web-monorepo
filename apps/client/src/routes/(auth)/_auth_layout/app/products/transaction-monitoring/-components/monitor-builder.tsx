@@ -421,7 +421,7 @@ export function MonitorBuilder({
 					</Card>
 				</div>
 
-				<aside className="lg:sticky lg:top-4">
+				<aside className="lg:sticky lg:top-31">
 					<Card>
 						<CardHeader>
 							<CardTitle>Summary</CardTitle>
