@@ -20,6 +20,7 @@ import type {
 	TmOutcomePayload,
 	TmOutcomeResult,
 	TmReport,
+	TmReportDetail,
 	TmRuleTemplateListData,
 	TmScoreListData,
 	TmScoreListQuery,
@@ -261,10 +262,10 @@ export const TRANSACTION_MONITORING_V2_API = {
 			.post(TM_V2_ENDPOINTS.reports, data, withTenantHeader(tenantId))
 			.then((res) => unwrapV2Data<TmReport>(res)),
 
-	REPORT: async (tenantId: string, reportId: string): Promise<TmReport> =>
+	REPORT: async (tenantId: string, reportId: string): Promise<TmReportDetail> =>
 		await $http
 			.get(TM_V2_ENDPOINTS.report(reportId), withTenantHeader(tenantId))
-			.then((res) => unwrapV2Data<TmReport>(res)),
+			.then((res) => unwrapV2Data<TmReportDetail>(res)),
 
 	UPDATE_REPORT: async (
 		tenantId: string,

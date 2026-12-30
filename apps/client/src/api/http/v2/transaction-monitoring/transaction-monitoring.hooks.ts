@@ -23,6 +23,7 @@ import type {
 	TmMonitorRuleListData,
 	TmOutcomePayload,
 	TmReport,
+	TmReportDetail,
 	TmRuleTemplateListData,
 	TmScoreListData,
 	TmScoreListQuery,
@@ -70,6 +71,14 @@ export const TM_V2_QUERY_KEYS = {
 			"reports",
 			tenantId,
 			caseId ?? "all",
+		] as const,
+	report: (tenantId: string, reportId: string) =>
+		[
+			"transaction-monitoring-v2",
+			"reports",
+			"detail",
+			tenantId,
+			reportId,
 		] as const,
 	billing: (tenantId: string) =>
 		["transaction-monitoring-v2", "billing", tenantId] as const,
@@ -477,6 +486,21 @@ export const useTmReportsV2Query = (
 		staleTime: TM_STALE_TIME,
 	});
 
+/** One report with its NFIU check and the goAML codes that can be chosen. */
+export const useTmReportV2Query = (
+	tenantId: string,
+	reportId: string,
+	enabled = true,
+) =>
+	useQuery<TmReportDetail>({
+		queryKey: useOrganizationQueryKey(
+			TM_V2_QUERY_KEYS.report(tenantId, reportId),
+		),
+		queryFn: () => TRANSACTION_MONITORING_V2_API.REPORT(tenantId, reportId),
+		enabled,
+		staleTime: TM_STALE_TIME,
+	});
+
 export const useCreateTmReportV2Mutation = (tenantId: string) => {
 	const invalidate = useInvalidateTm();
 	return useMutation({
@@ -500,7 +524,6 @@ export const useUpdateTmReportV2Mutation = (tenantId: string) => {
 			payload: TmUpdateReportPayload;
 		}) =>
 			TRANSACTION_MONITORING_V2_API.UPDATE_REPORT(tenantId, reportId, payload),
-		// Filing a report emits `tm.report.updated` and unlocks SAR filed on the case.
 		onSuccess: () => {
 			void invalidate("cases");
 			void invalidate("reports");

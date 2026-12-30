@@ -120,9 +120,8 @@ describe("clampPage", () => {
 });
 
 describe("formatReportAction", () => {
-	it("labels the draft → ready → filed transitions for the case UI", () => {
+	it("labels moving a report between draft and ready", () => {
 		expect(formatReportAction("ready")).toBe("Mark ready");
-		expect(formatReportAction("filed")).toBe("Mark filed");
 		expect(formatReportAction("draft")).toBe("Move to Draft");
 	});
 });

@@ -559,8 +559,14 @@ export interface TmReport {
 	case_id: string | null;
 	transaction_id: string | null;
 	narrative: string | null;
-	goaml: Record<string, unknown>;
-	/** Statuses the backend will accept next (e.g. draft → ready → filed). */
+	goaml: {
+		predicate_offence?: string | null;
+		str_category?: string | null;
+		indicators?: string[];
+	};
+	/** False when the draft never reached Autogon; the next update sends it again. */
+	sent_to_autogon?: boolean;
+	/** Statuses that can be set here. Filed is never one: it comes from Autogon. */
 	allowed_next_statuses?: TmReportStatus[];
 	created_at: string;
 	updated_at?: string;
@@ -568,9 +574,27 @@ export interface TmReport {
 	upstream_sync?: TmUpstreamSync;
 }
 
+export interface TmGoamlOption {
+	code: string;
+	label: string;
+}
+
+/** A single report, read live from Autogon. The extras are null when it could not be asked. */
+export interface TmReportDetail extends TmReport {
+	nfiu_check: { ok: boolean; blocking: string[]; warnings: string[] } | null;
+	goaml_options: {
+		predicate_offences: TmGoamlOption[];
+		str_categories: TmGoamlOption[];
+		indicators: TmGoamlOption[];
+	} | null;
+}
+
 export interface TmUpdateReportPayload {
 	status?: TmReportStatus;
 	narrative?: string;
+	predicate_offence?: string;
+	str_category?: string;
+	indicators?: string[];
 }
 
 export interface TmCreateReportPayload {

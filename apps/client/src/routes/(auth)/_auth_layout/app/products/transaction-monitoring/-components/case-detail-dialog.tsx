@@ -176,7 +176,10 @@ function CaseDetailBody({
 									type="button"
 									size="sm"
 									variant="outline"
-									disabled={updateMutation.isPending}
+									disabled={
+										updateMutation.isPending ||
+										(status === "sar_filed" && !hasFiledReport)
+									}
 									onClick={() => handleStatus(status)}
 								>
 									Move to {formatCaseStatus(status)}
@@ -192,7 +195,7 @@ function CaseDetailBody({
 						<p className="text-xs text-muted-foreground">
 							{hasFiledReport
 								? "A report is filed, so this case can be marked SAR filed."
-								: "SAR filed needs at least one filed report. Draft a report below and mark it filed first."}
+								: "SAR filed becomes available once a report below has been filed with the regulator."}
 						</p>
 					)}
 				</section>

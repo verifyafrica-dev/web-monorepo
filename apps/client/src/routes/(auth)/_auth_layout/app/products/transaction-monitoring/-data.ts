@@ -235,7 +235,6 @@ export const REPORT_STATUS_BADGE_CLASS: Record<TmReportStatus, string> = {
 /** Button label for moving a report to `status`. */
 export function formatReportAction(status: TmReportStatus) {
 	if (status === "ready") return "Mark ready";
-	if (status === "filed") return "Mark filed";
 	return `Move to ${titleCase(status)}`;
 }
 
