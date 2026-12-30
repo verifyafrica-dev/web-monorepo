@@ -370,6 +370,8 @@ export interface CaseFormState {
 	assignee: string;
 	summary: string;
 	transactionIds: string[];
+	/** Typed but not added yet; sent with the rest. */
+	transactionInput: string;
 }
 
 export const EMPTY_CASE_FORM: CaseFormState = {
@@ -381,6 +383,7 @@ export const EMPTY_CASE_FORM: CaseFormState = {
 	assignee: "",
 	summary: "",
 	transactionIds: [],
+	transactionInput: "",
 };
 
 export const MAX_CASE_TITLE_LENGTH = 255;
@@ -405,7 +408,13 @@ export const CaseFormSchema = z.object({
 	assignee: z.union([z.literal(""), z.email("Enter a valid email")]),
 	summary: z.string(),
 	transactionIds: z.array(z.string()),
+	transactionInput: z.string(),
 });
+
+/** Adds the ids in `input` (one, or several split by commas, spaces or lines). */
+export function addTransactionIds(ids: string[], input: string) {
+	return [...new Set([...ids, ...input.split(/[\s,;]+/).filter(Boolean)])];
+}
 
 /** Only sends the optional fields the user actually filled in. */
 export function buildCreateCasePayload(
@@ -415,6 +424,10 @@ export function buildCreateCasePayload(
 	const amount = form.amount.trim();
 	const assignee = form.assignee.trim();
 	const summary = form.summary.trim();
+	const transactionIds = addTransactionIds(
+		form.transactionIds,
+		form.transactionInput,
+	);
 	return {
 		title: form.title.trim(),
 		priority: form.priority,
@@ -423,16 +436,8 @@ export function buildCreateCasePayload(
 		...(amount ? { amount_at_risk: Number(amount) } : {}),
 		...(assignee ? { assignee } : {}),
 		...(summary ? { summary } : {}),
-		...(form.transactionIds.length > 0
-			? { transaction_ids: form.transactionIds }
-			: {}),
+		...(transactionIds.length > 0 ? { transaction_ids: transactionIds } : {}),
 	};
-}
-
-/** Backend only accepts an email as the assignee. */
-export function isValidAssignee(value: string) {
-	const trimmed = value.trim();
-	return trimmed === "" || z.email().safeParse(trimmed).success;
 }
 
 export function formatSlaDue(value: string | null | undefined) {

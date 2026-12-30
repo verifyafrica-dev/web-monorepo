@@ -6,7 +6,6 @@ import {
 	EMPTY_CASE_FORM,
 	formatReportAction,
 	getCaseFlow,
-	isValidAssignee,
 	mergeTmSearchParams,
 	resolveIndustryOptions,
 	TM_INDUSTRY_OPTIONS,
@@ -53,6 +52,8 @@ describe("buildCreateCasePayload", () => {
 				assignee: "analyst@example.com",
 				summary: "Several rapid transfers",
 				transactionIds: ["tx-1", "tx-2"],
+				// Pasted but not added: a repeat and a new one.
+				transactionInput: " tx-2,\ntx-3 ",
 			}),
 		).toEqual({
 			title: "Mule ring",
@@ -62,7 +63,7 @@ describe("buildCreateCasePayload", () => {
 			amount_at_risk: 900000.5,
 			assignee: "analyst@example.com",
 			summary: "Several rapid transfers",
-			transaction_ids: ["tx-1", "tx-2"],
+			transaction_ids: ["tx-1", "tx-2", "tx-3"],
 		});
 	});
 });
@@ -85,12 +86,6 @@ describe("CaseFormSchema", () => {
 			CaseFormSchema.safeParse({ ...base, assignee: "not-an-email" }).success,
 		).toBe(false);
 		expect(CaseFormSchema.safeParse(base).success).toBe(true);
-	});
-
-	it("validates assignee emails", () => {
-		expect(isValidAssignee("")).toBe(true);
-		expect(isValidAssignee("a@b.co")).toBe(true);
-		expect(isValidAssignee("nope")).toBe(false);
 	});
 });
 

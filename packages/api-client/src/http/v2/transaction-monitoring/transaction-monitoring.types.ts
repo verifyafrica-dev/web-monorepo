@@ -457,20 +457,12 @@ export interface TmBillingSummary {
 	wallet_currency: string | null;
 }
 
-/** A row of the scores list: the score, and what the transaction was. */
-export interface TmScoredTransaction extends TmScoreResult {
-	client_reference?: string | null;
-	amount?: number | null;
-	currency?: string | null;
-	customer_ref?: string | null;
-}
-
 export interface TmScoreListData {
 	count: number;
 	page: number;
 	per_page: number;
 	total_pages: number;
-	scores: TmScoredTransaction[];
+	scores: TmScoreResult[];
 }
 
 export interface TmScoreListQuery {
@@ -478,8 +470,6 @@ export interface TmScoreListQuery {
 	per_page?: number;
 	monitor_id?: string;
 	verdict?: TmVerdict;
-	/** Matches the transaction id, your own reference or the customer. */
-	q?: string;
 }
 
 export interface TmScorePayload {

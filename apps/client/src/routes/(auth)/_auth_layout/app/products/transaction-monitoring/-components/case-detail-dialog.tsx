@@ -39,10 +39,10 @@ import {
 	formatCaseStatus,
 	formatDateTime,
 	formatSlaDue,
-	isValidAssignee,
 	titleCase,
 	VERDICT_BADGE_CLASS,
 } from "../-data";
+import { AssigneeSelect } from "./assignee-select";
 import { CaseReports } from "./case-reports";
 import { CaseStatusFlow } from "./case-status-flow";
 import { ItemLink } from "./item-link";
@@ -107,7 +107,6 @@ function CaseDetailBody({
 	const [newTransactionId, setNewTransactionId] = useState("");
 	const [hasFiledReport, setHasFiledReport] = useState(false);
 
-	const assigneeInvalid = !isValidAssignee(assignee);
 	const trimmedTransactionId = newTransactionId.trim();
 
 	function buildEditPayload(): TmUpdateCasePayload {
@@ -128,7 +127,7 @@ function CaseDetailBody({
 	const isDirty = Object.keys(editPayload).length > 0;
 
 	function handleSave() {
-		if (!isDirty || assigneeInvalid) return;
+		if (!isDirty) return;
 		updateMutation.mutate(
 			{ caseId: item.case_id, payload: editPayload },
 			{
@@ -217,20 +216,13 @@ function CaseDetailBody({
 							</Select>
 						</div>
 						<div className="flex flex-col gap-2">
-							<Label htmlFor="tm-case-edit-assignee">Assignee email</Label>
-							<Input
+							<Label htmlFor="tm-case-edit-assignee">Assignee</Label>
+							<AssigneeSelect
 								id="tm-case-edit-assignee"
-								type="email"
+								tenantId={tenantId}
 								value={assignee}
-								aria-invalid={assigneeInvalid}
-								placeholder="analyst@company.com"
-								onChange={(event) => setAssignee(event.target.value)}
+								onChange={setAssignee}
 							/>
-							{assigneeInvalid && (
-								<p className="text-xs text-destructive">
-									Enter a valid email address.
-								</p>
-							)}
 						</div>
 					</div>
 
@@ -322,7 +314,7 @@ function CaseDetailBody({
 						<Button
 							type="button"
 							size="sm"
-							disabled={!isDirty || assigneeInvalid || updateMutation.isPending}
+							disabled={!isDirty || updateMutation.isPending}
 							onClick={handleSave}
 						>
 							{updateMutation.isPending ? "Saving…" : "Save changes"}
