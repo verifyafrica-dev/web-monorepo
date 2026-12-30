@@ -3,7 +3,7 @@ import { getV2ErrorMessage } from "@verifyafrica/api-client/http/shared";
 import {
 	TM_OUTCOMES,
 	type TmOutcome,
-	type TmScoreResult,
+	type TmScoreResponse,
 } from "@verifyafrica/api-client/http/v2/transaction-monitoring/transaction-monitoring.types";
 import { Alert, AlertDescription } from "@verifyafrica/ui/components/ui/alert";
 import { Badge } from "@verifyafrica/ui/components/ui/badge";
@@ -24,6 +24,7 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@verifyafrica/ui/components/ui/select";
+import { Switch } from "@verifyafrica/ui/components/ui/switch";
 import { cn } from "@verifyafrica/ui/lib/utils";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -59,7 +60,8 @@ export function PlaygroundTab({ tenantId }: { tenantId: string }) {
 	const [values, setValues] = useState<Record<string, string>>({
 		currency: "NGN",
 	});
-	const [result, setResult] = useState<TmScoreResult | null>(null);
+	const [result, setResult] = useState<TmScoreResponse | null>(null);
+	const [isDryRun, setIsDryRun] = useState(true);
 	const [error, setError] = useState<string | null>(null);
 	const scoreMutation = useTmScoreV2Mutation(tenantId);
 	const outcomeMutation = useTmOutcomeV2Mutation(tenantId);
@@ -77,7 +79,10 @@ export function PlaygroundTab({ tenantId }: { tenantId: string }) {
 		event.preventDefault();
 		setError(null);
 
-		const payload: Record<string, unknown> = { monitor_id: selectedMonitorId };
+		const payload: Record<string, unknown> = {
+			monitor_id: selectedMonitorId,
+			...(isDryRun ? { dry_run: true } : {}),
+		};
 		for (const field of fields) {
 			const raw = (values[field] ?? "").trim();
 			if (!raw) continue;
@@ -112,7 +117,7 @@ export function PlaygroundTab({ tenantId }: { tenantId: string }) {
 	}
 
 	function handleOutcome(outcome: TmOutcome) {
-		if (!result) return;
+		if (!result?.transaction_id) return;
 		outcomeMutation.mutate(
 			{ transaction_id: result.transaction_id, outcome },
 			{
@@ -150,8 +155,8 @@ export function PlaygroundTab({ tenantId }: { tenantId: string }) {
 			<div className="flex flex-col gap-1">
 				<h2 className="text-lg font-semibold tracking-tight">Test a score</h2>
 				<p className="max-w-2xl text-sm text-muted-foreground">
-					Send a sample transaction through a monitor. Scores here are real
-					requests: they&apos;re stored and can open cases.
+					Send a sample transaction through a monitor to see how its rules
+					behave.
 				</p>
 			</div>
 
@@ -220,6 +225,22 @@ export function PlaygroundTab({ tenantId }: { tenantId: string }) {
 								))}
 							</div>
 
+							<div className="flex items-start justify-between gap-4 rounded-lg border p-3">
+								<div className="flex flex-col gap-1">
+									<Label htmlFor="tm-play-dry-run">Test only</Label>
+									<p className="text-xs text-muted-foreground">
+										{isDryRun
+											? "Free. Nothing is stored and no case is opened."
+											: "A real score: it is charged, stored and can open a case."}
+									</p>
+								</div>
+								<Switch
+									id="tm-play-dry-run"
+									checked={isDryRun}
+									onCheckedChange={setIsDryRun}
+								/>
+							</div>
+
 							{error && (
 								<Alert variant="destructive">
 									<WarningIcon />
@@ -260,7 +281,7 @@ export function PlaygroundTab({ tenantId }: { tenantId: string }) {
 										{titleCase(result.verdict)}
 									</Badge>
 									<span className="font-mono text-xs text-muted-foreground">
-										{result.transaction_id}
+										{result.transaction_id ?? "Test only, not stored"}
 									</span>
 								</div>
 
@@ -322,33 +343,35 @@ export function PlaygroundTab({ tenantId }: { tenantId: string }) {
 									</Alert>
 								)}
 
-								<div className="flex flex-col gap-2 border-t pt-4">
-									<p className="text-xs font-medium">
-										{recordedOutcome
-											? `Outcome recorded: ${titleCase(recordedOutcome)}`
-											: "What actually happened?"}
-									</p>
-									<div className="flex flex-wrap gap-2">
-										{TM_OUTCOMES.map((outcome) => (
-											<Button
-												key={outcome}
-												type="button"
-												size="sm"
-												variant={
-													recordedOutcome === outcome ? "default" : "outline"
-												}
-												disabled={outcomeMutation.isPending}
-												onClick={() => handleOutcome(outcome)}
-											>
-												{titleCase(outcome)}
-											</Button>
-										))}
+								{result.transaction_id && (
+									<div className="flex flex-col gap-2 border-t pt-4">
+										<p className="text-xs font-medium">
+											{recordedOutcome
+												? `Outcome recorded: ${titleCase(recordedOutcome)}`
+												: "What actually happened?"}
+										</p>
+										<div className="flex flex-wrap gap-2">
+											{TM_OUTCOMES.map((outcome) => (
+												<Button
+													key={outcome}
+													type="button"
+													size="sm"
+													variant={
+														recordedOutcome === outcome ? "default" : "outline"
+													}
+													disabled={outcomeMutation.isPending}
+													onClick={() => handleOutcome(outcome)}
+												>
+													{titleCase(outcome)}
+												</Button>
+											))}
+										</div>
+										<p className="text-xs text-muted-foreground">
+											Reporting outcomes teaches the model. Do this for real
+											transactions too.
+										</p>
 									</div>
-									<p className="text-xs text-muted-foreground">
-										Reporting outcomes teaches the model. Do this for real
-										transactions too.
-									</p>
-								</div>
+								)}
 							</div>
 						)}
 					</CardContent>

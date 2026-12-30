@@ -324,6 +324,12 @@ export interface TmScoreResult {
 	billing?: TmScoreCharge;
 }
 
+/** A new score. A dry run is not stored, so it has no transaction id. */
+export type TmScoreResponse = Omit<TmScoreResult, "transaction_id"> & {
+	transaction_id: string | null;
+	dry_run?: boolean;
+};
+
 /** What paid for one scored transaction: the plan's allowance, the wallet, or nothing. */
 export interface TmScoreCharge {
 	source: "plan" | "wallet" | "none";

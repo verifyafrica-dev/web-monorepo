@@ -25,6 +25,7 @@ import type {
 	TmScoreListData,
 	TmScoreListQuery,
 	TmScorePayload,
+	TmScoreResponse,
 	TmScoreResult,
 	TmTemplateListData,
 	TmTemplateListQuery,
@@ -164,10 +165,10 @@ export const TRANSACTION_MONITORING_V2_API = {
 	SCORE: async (
 		tenantId: string,
 		data: TmScorePayload,
-	): Promise<TmScoreResult> =>
+	): Promise<TmScoreResponse> =>
 		await $http
 			.post(TM_V2_ENDPOINTS.score, data, withTenantHeader(tenantId))
-			.then((res) => unwrapV2Data<TmScoreResult>(res)),
+			.then((res) => unwrapV2Data<TmScoreResponse>(res)),
 
 	BILLING: async (tenantId: string): Promise<TmBillingSummary> =>
 		await $http
